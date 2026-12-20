@@ -529,6 +529,11 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-eq-mag.m5{background:rgba(239,68,68,.3);color:#fecaca;border-color:rgba(239,68,68,.6)}
 .wx-eq-body{flex:1;min-width:0;font-size:12.5px;line-height:1.4}
 .wx-eq-place{font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-ap-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 9px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);margin-top:5px;color:#f4f6fb;cursor:pointer;min-width:0}
+.wx-ap-code{flex:0 0 44px;text-align:center;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:7px;padding:4px 2px;background:rgba(56,189,248,.2);color:#bae6fd;border:1px solid rgba(56,189,248,.4)}
+.wx-ap-body{flex:1;min-width:0;font-size:12.5px;line-height:1.35}
+.wx-ap-name{font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-ap-right{flex:0 0 auto;text-align:right;font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -11692,7 +11697,54 @@ var WX_EQ_BBOX={
   JP:"minlatitude=24.0&maxlatitude=46.0&minlongitude=123.0&maxlongitude=146.5",
   KR:"minlatitude=32.5&maxlatitude=39.0&minlongitude=124.5&maxlongitude=131.5"
 };
-var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:""};
+var WX_AIRPORTS={
+  TW:[
+    {id:"ap-tpe",code:"TPE",country:"TW",name:"桃園機場",fullName:"桃園國際機場 (TPE)",lat:25.0777,lon:121.2328,tz:"Asia/Taipei"},
+    {id:"ap-tsa",code:"TSA",country:"TW",name:"松山機場",fullName:"台北松山機場 (TSA)",lat:25.0694,lon:121.5525,tz:"Asia/Taipei"},
+    {id:"ap-khh",code:"KHH",country:"TW",name:"高雄小港",fullName:"高雄國際機場 (KHH)",lat:22.5771,lon:120.3499,tz:"Asia/Taipei"},
+    {id:"ap-rmq",code:"RMQ",country:"TW",name:"台中清泉崗",fullName:"台中國際機場 (RMQ)",lat:24.2647,lon:120.6206,tz:"Asia/Taipei"},
+    {id:"ap-hun",code:"HUN",country:"TW",name:"花蓮機場",fullName:"花蓮機場 (HUN)",lat:24.0231,lon:121.6178,tz:"Asia/Taipei"},
+    {id:"ap-ttt",code:"TTT",country:"TW",name:"台東豐年",fullName:"台東豐年機場 (TTT)",lat:22.7549,lon:121.1017,tz:"Asia/Taipei"},
+    {id:"ap-mzg",code:"MZG",country:"TW",name:"澎湖機場",fullName:"澎湖馬公機場 (MZG)",lat:23.5687,lon:119.6283,tz:"Asia/Taipei"},
+    {id:"ap-knh",code:"KNH",country:"TW",name:"金門機場",fullName:"金門尚義機場 (KNH)",lat:24.4279,lon:118.3592,tz:"Asia/Taipei"}
+  ],
+  JP:[
+    {id:"ap-nrt",code:"NRT",country:"JP",name:"東京成田",fullName:"東京成田國際機場 (NRT)",lat:35.7647,lon:140.3864,tz:"Asia/Tokyo"},
+    {id:"ap-hnd",code:"HND",country:"JP",name:"東京羽田",fullName:"東京羽田國際機場 (HND)",lat:35.5494,lon:139.7798,tz:"Asia/Tokyo"},
+    {id:"ap-kix",code:"KIX",country:"JP",name:"大阪關西",fullName:"大阪關西國際機場 (KIX)",lat:34.4347,lon:135.2441,tz:"Asia/Tokyo"},
+    {id:"ap-cts",code:"CTS",country:"JP",name:"新千歲",fullName:"札幌新千歲機場 (CTS)",lat:42.7752,lon:141.6923,tz:"Asia/Tokyo"},
+    {id:"ap-fuk",code:"FUK",country:"JP",name:"福岡機場",fullName:"福岡國際機場 (FUK)",lat:33.5859,lon:130.4510,tz:"Asia/Tokyo"},
+    {id:"ap-kmj",code:"KMJ",country:"JP",name:"熊本機場",fullName:"熊本機場 (KMJ)",lat:32.8373,lon:130.8551,tz:"Asia/Tokyo"},
+    {id:"ap-oka",code:"OKA",country:"JP",name:"沖繩那霸",fullName:"那霸國際機場 (OKA)",lat:26.1958,lon:127.6459,tz:"Asia/Tokyo"},
+    {id:"ap-ngo",code:"NGO",country:"JP",name:"名古屋中部",fullName:"中部國際機場 (NGO)",lat:34.8584,lon:136.8054,tz:"Asia/Tokyo"}
+  ],
+  KR:[
+    {id:"ap-icn",code:"ICN",country:"KR",name:"仁川機場",fullName:"仁川國際機場 (ICN)",lat:37.4602,lon:126.4407,tz:"Asia/Seoul"},
+    {id:"ap-gmp",code:"GMP",country:"KR",name:"金浦機場",fullName:"首爾金浦國際機場 (GMP)",lat:37.5583,lon:126.7906,tz:"Asia/Seoul"},
+    {id:"ap-pus",code:"PUS",country:"KR",name:"釜山金海",fullName:"釜山金海國際機場 (PUS)",lat:35.1795,lon:128.9382,tz:"Asia/Seoul"},
+    {id:"ap-cju",code:"CJU",country:"KR",name:"濟州機場",fullName:"濟州國際機場 (CJU)",lat:33.5113,lon:126.4930,tz:"Asia/Seoul"},
+    {id:"ap-tae",code:"TAE",country:"KR",name:"大邱機場",fullName:"大邱國際機場 (TAE)",lat:35.8941,lon:128.6589,tz:"Asia/Seoul"}
+  ]
+};
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:"",aps:{},apCountry:"",apLoading:false,apErr:""};
+function wxLoadAirports(force){
+  var c=wxState.country,list=WX_AIRPORTS[c]||[];if(!list.length)return;
+  if(!force&&wxState.apCountry===c&&(wxState.aps[c]||wxState.apLoading))return;
+  wxState.apLoading=true;wxState.apErr="";wxState.apCountry=c;
+  var lats=list.map(function(a){return a.lat;}).join(",");
+  var lons=list.map(function(a){return a.lon;}).join(",");
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+lats+"&longitude="+lons+"&current=temperature_2m,weather_code,wind_speed_10m,is_day,precipitation&hourly=visibility&forecast_days=1&timezone="+encodeURIComponent(list[0].tz||"auto");
+  fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得機場天氣");return r.json();}).then(function(res){
+    var arr=Array.isArray(res)?res:[res];
+    wxState.aps[c]=list.map(function(a,i){
+      var d=arr[i]||{},cur=d.current||{},ht=(d.hourly&&d.hourly.time)||[],ct=cur.time||"";
+      var hi=ht.findIndex(function(t){return t>=ct.slice(0,13);});if(hi<0)hi=0;
+      var vis=(d.hourly&&d.hourly.visibility&&d.hourly.visibility[hi]!=null)?Math.round(d.hourly.visibility[hi]/100)/10:null;
+      return{temp:cur.temperature_2m!=null?Math.round(cur.temperature_2m):"—",code:cur.weather_code||0,isDay:cur.is_day!=null?cur.is_day:1,wind:cur.wind_speed_10m!=null?Math.round(cur.wind_speed_10m):null,vis:vis};
+    });
+    wxState.apLoading=false;if(state.tab==="weather")render();
+  }).catch(function(e){wxState.apLoading=false;wxState.apErr=(e&&e.message)||"機場天氣載入失敗";if(state.tab==="weather")render();});
+}
 function wxLoadEq(force){
   var c=wxState.country;
   if(!force&&wxState.eqCountry===c&&(wxState.eqs.length||wxState.eqLoading))return;
@@ -11817,6 +11869,7 @@ function wxLoadWeather(force){
 function weatherTabHtml(){
   if(wxState.loadedId!==wxState.loc.id&&!wxState.loading)setTimeout(function(){wxLoadWeather(false);},0);
   if(wxState.eqCountry!==wxState.country&&!wxState.eqLoading)setTimeout(function(){wxLoadEq(false);},0);
+  if(wxState.apCountry!==wxState.country&&!wxState.apLoading)setTimeout(function(){wxLoadAirports(false);},0);
   var loc=wxState.loc,d=wxState.data,isFav=wxState.favs.some(function(f){return f.id===loc.id;});
   var html='<div class="wx-shell" aria-label="台日韓即時天氣">';
   html+='<div class="wx-topbar"><div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><button type="button" class="wx-pill" data-wx="refresh" style="padding:6px 11px">↻</button></div>';
@@ -11883,13 +11936,25 @@ function weatherTabHtml(){
       return '<a class="wx-eq-row" href="'+esc(eq.url||"#")+'" target="_blank" rel="noopener"><div class="wx-eq-mag '+cls+'">M'+eq.mag+'</div><div class="wx-eq-body"><div class="wx-eq-place">'+esc(eq.place)+'</div><div class="dim">'+ts+(eq.depth!=null?("・深度 "+eq.depth+" km"):"")+'</div></div></a>';
     }).join("");
   }
-  html+='<p class="small dim" style="margin:8px 0 0">資料來源：USGS 全球即時地震網</p></section></div>';
+  html+='<p class="small dim" style="margin:8px 0 0">資料來源：USGS 全球即時地震網</p></section>';
+  var apList=WX_AIRPORTS[wxState.country]||[],apData=wxState.aps[wxState.country]||[];
+  html+='<section class="wx-card"><div class="wx-subhead"><h3>✈️ 各機場即時天氣</h3><button type="button" class="wx-pill" data-wx="ap-refresh" style="padding:4px 10px;font-size:12px">↻ 更新</button></div>';
+  if(wxState.apLoading&&!apData.length)html+='<p class="dim" style="margin:4px 0 0">正在讀取各機場天氣…</p>';
+  else if(wxState.apErr)html+='<p style="color:#fda4af;margin:4px 0 0">'+esc(wxState.apErr)+'</p>';
+  else{
+    html+=apList.map(function(ap,idx){
+      var ad=apData[idx],am=ad?wxWmo(ad.code,ad.isDay):null;
+      var meta=ad?((am?am.t:"")+(ad.wind!=null?("・風 "+ad.wind+" km/h"):"")+(ad.vis!=null?("・能見度 "+ad.vis+" km"):"")):"讀取中…";
+      return '<button type="button" class="wx-ap-row" data-wx="pick-ap" data-wx-val="'+idx+'"><div class="wx-ap-code">'+ap.code+'</div><div class="wx-ap-body"><div class="wx-ap-name">'+esc(ap.name)+'</div><div class="dim">'+esc(meta)+'</div></div><div class="wx-ap-right">'+(ad?((am?am.e+" ":"")+ad.temp+"°"):"—")+'</div></button>';
+    }).join("");
+  }
+  html+='<p class="small dim" style="margin:8px 0 0">點任一機場可直接查看該機場 24 小時與 7/14/21 天預報。</p></section></div>';
   return html;
 }
 document.addEventListener("click",function(e){
   var b=e.target&&e.target.closest&&e.target.closest("[data-wx]");if(!b)return;
   var act=b.getAttribute("data-wx"),val=b.getAttribute("data-wx-val");
-  if(act==="country"){wxState.country=val;wxState.loc=WX_PRESETS[val][0];wxState.data=null;wxState.query="";wxState.hits=[];wxState.eqs=[];wxState.eqCountry="";wxLoadWeather(true);wxLoadEq(true);render();}
+  if(act==="country"){wxState.country=val;wxState.loc=WX_PRESETS[val][0];wxState.data=null;wxState.query="";wxState.hits=[];wxState.eqs=[];wxState.eqCountry="";wxState.apCountry="";wxLoadWeather(true);wxLoadEq(true);wxLoadAirports(true);render();}
   else if(act==="loc"){var f=null;(WX_PRESETS[wxState.country]||[]).forEach(function(x){if(x.id===val)f=x;});if(f){wxState.loc=f;wxState.data=null;wxLoadWeather(true);render();}}
   else if(act==="fav-loc"){var fv=null;wxState.favs.forEach(function(x){if(x.id===val)fv=x;});if(fv){wxState.country=fv.country||"TW";wxState.loc=fv;wxState.data=null;wxLoadWeather(true);render();}}
   else if(act==="pick-hit"){var h=wxState.hits[parseInt(val,10)];if(h){wxState.country=h.country||"TW";wxState.loc=h;wxState.data=null;wxState.query="";wxState.hits=[];wxLoadWeather(true);render();}}
@@ -11899,6 +11964,8 @@ document.addEventListener("click",function(e){
   else if(act==="jpmode"){wxState.jpMode=val;render();}
   else if(act==="rv-refresh"){wxState.rvPath="";wxLoadRv();render();}
   else if(act==="eq-refresh"){wxState.eqs=[];wxLoadEq(true);render();}
+  else if(act==="ap-refresh"){delete wxState.aps[wxState.country];wxState.apCountry="";wxLoadAirports(true);render();}
+  else if(act==="pick-ap"){var ap=(WX_AIRPORTS[wxState.country]||[])[parseInt(val,10)];if(ap){wxState.loc=ap;wxState.data=null;wxLoadWeather(true);render();scrollPageTop();}}
   else if(act==="radar-refresh"){wxState.bust=Date.now();render();}
   else if(act==="refresh"){wxState.bust=Date.now();wxLoadWeather(true);}
 });
