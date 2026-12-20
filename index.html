@@ -22,14 +22,14 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg?v=3" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg?v=3">
+<link rel="icon" href="icon.svg?v=4" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg?v=4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="丸丸記事">
 <title>丸丸記事</title>
 <meta name="description" content="丸丸記事：排班、記事、台灣國定假日與寒暑假月曆。">
-<meta name="theme-color" content="#4ea873">
+<meta name="theme-color" content="#2c7a4b">
 <style>
 :root{color-scheme:light dark;--bg:#faf5ec;--surface:#fffdf7;--text:#2e2118;--dim:#85735e;--border:#e7dbc4;--accent:#b42318;--on-accent:#fff;--gold:#9a6b12;--yi-bg:#f3e5c3;--yi-tx:#7a5410;--ji-bg:#f6e3e0;--ji-tx:#8c3a30;--hol-bg:#f9e8e5;--sch-winter:#1565c0;--sch-summer:#d84315;--sch-open:#2e7d32;--input-bg:#fff3d6;--input-border:#b7791f}
 @media (prefers-color-scheme:dark){:root{--bg:#17120e;--surface:#221b15;--text:#f3e9da;--dim:#ab987e;--border:#3b3023;--accent:#d64541;--gold:#d9b45c;--yi-bg:#3a2f14;--yi-tx:#e8c877;--ji-bg:#3a201c;--ji-tx:#e0a49c;--hol-bg:#33201c;--sch-winter:#64b5f6;--sch-summer:#ff8a65;--sch-open:#81c784;--input-bg:#33270f;--input-border:#d9b45c}}
@@ -80,6 +80,7 @@ main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-ar
 .sourcechev{margin-left:auto;flex-shrink:0;text-align:center;border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;color:var(--dim)}
 .special .kindtag{display:inline-block;font-size:12px;font-weight:700;line-height:1.4;border-radius:999px;padding:1px 8px;margin-bottom:4px}
 .special .kindtag.fav{background:var(--accent);color:var(--on-accent)}
+.special .kindtag.fest{background:#2c7a4b;color:#fff}
 .special .kindtag.school{border:1px solid var(--gold);color:var(--gold)}
 .corr-badge{display:inline-block;background:var(--gold);color:#fff;font-weight:700;border-radius:999px;padding:2px 10px;font-size:14px}
 .special .corr-badge{display:block;margin-top:4px;font-size:12px;line-height:1.4;padding:2px 4px}
@@ -9665,8 +9666,16 @@ function backupCardHtml(){
     '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入備份檔<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
     '</div></details>';
 }
+function notesFeedHtml(){
+  var list=schedRemindList();
+  if(!list.length)return "";
+  return '<section class="card schedremind" aria-label="記事與節日一覽">'+
+    '<h2 style="margin:0 0 8px">記事與節日（共 '+list.length+' 項）</h2>'+
+    '<p class="small dim" style="margin:0 0 8px">一列一件事，含節日／國定假日／寒暑假／重要日期／記事欄待辦，照日期先後排列，點一下跳到月曆那天。</p>'+
+    '<div class="remindlist">'+list.map(schedRemindCard).join("")+'</div></section>';
+}
 function notesTabHtml(){
-  return notesHtml()+datedNotesHtml()+backupCardHtml();
+  return notesFeedHtml()+notesHtml()+(state.favs.length?datedNotesHtml():"")+backupCardHtml();
 }
 /* 解釋區塊統一做成標題按鈕收合：預設只顯示標題一行，想知道再按開 */
 function explainSection(title,action,open,body){
@@ -10153,7 +10162,8 @@ function schedRemindList(){
 function schedRemindCard(f){
   var p=parseYmd(f.date),diff=diffDays(TODAY,f.date);
   var cd=diff===0?"就是今天":diff===1?"明天":"還有 "+diff+" 天";
-  var tag=f.tag?'<span class="kindtag '+f.kind+'">'+esc(f.tag)+'</span>':"";
+  var tagText=f.tag||(f.kind==="fest"?"節日":"");
+  var tag=tagText?'<span class="kindtag '+f.kind+'">'+esc(tagText)+'</span>':"";
   return '<button type="button" class="special" data-action="pick" data-date="'+f.date+'" aria-label="看'+esc((f.tag?f.tag+"：":"")+f.name)+' '+f.date+' 詳情">'+tag+'<b>'+esc(f.name)+'</b><span class="remindmeta"><span>'+p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(f.date)]+'）</span><span class="cd">'+cd+'</span></span></button>';
 }
 function schedRemindHtml(){
