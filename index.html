@@ -9276,14 +9276,34 @@ function loadFavs(){
 function saveFavs(){try{localStorage.setItem(FAV_KEY,JSON.stringify(state.favs));}catch(e){}}
 function countdownText(date){var diff=diffDays(TODAY,date);return diff>0?"還有 "+diff+" 天":diff===0?"就是今天":"已過 "+(-diff)+" 天";}
 var NOTES_KEY="xiaozhu-dessert-notes-v1";
+var SCHED_KEY="xiaozhu-dessert-schedule-v1";
+var SEED_FLAG_KEY="xiaozhu-dessert-seeded-v1";
+var ROUWAN_KEYS={favs:"rou-wan-ze-ri-favorites-v1",notes:"rou-wan-ze-ri-notes-v1",sched:"rou-wan-ze-ri-schedule-v1"};
+function seedFromRouwanOnce(force){
+  try{
+    if(!force&&localStorage.getItem(SEED_FLAG_KEY)==="1")return false;
+    var hasOwn=!!(localStorage.getItem(FAV_KEY)||localStorage.getItem(NOTES_KEY)||localStorage.getItem(SCHED_KEY));
+    if(!force&&hasOwn){localStorage.setItem(SEED_FLAG_KEY,"1");return false;}
+    var copied=false;
+    var rf=localStorage.getItem(ROUWAN_KEYS.favs);
+    var rn=localStorage.getItem(ROUWAN_KEYS.notes);
+    var rs=localStorage.getItem(ROUWAN_KEYS.sched);
+    if(rf&&rf!=="[]"&&rf!=="null"){localStorage.setItem(FAV_KEY,rf);copied=true;}
+    if(rn&&rn!=="[]"&&rn!=="null"){localStorage.setItem(NOTES_KEY,rn);copied=true;}
+    if(rs&&rs!=="{}"&&rs!=="null"){localStorage.setItem(SCHED_KEY,rs);copied=true;}
+    if(copied||force)localStorage.setItem(SEED_FLAG_KEY,"1");
+    return copied;
+  }catch(e){return false;}
+}
 function loadNotes(){
   try{var v=JSON.parse(localStorage.getItem(NOTES_KEY)||"[]");return Array.isArray(v)?v.filter(function(n){return n&&typeof n.text==="string";}):[];}
   catch(e){return[];}
 }
 function saveNotes(){try{localStorage.setItem(NOTES_KEY,JSON.stringify(state.notes));}catch(e){}}
+var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
-  tab:"schedule",selected:TODAY,notice:"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
+  tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
   favs:loadFavs(),notes:loadNotes(),noteDraft:"",editingNoteId:"",pendingFav:null,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
@@ -9623,8 +9643,17 @@ function datedNotesHtml(){
         '</div>';
     }).join("")+'</section>';
 }
+function backupCardHtml(){
+  return '<details class="card" style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家與備份（從肉丸天書同步／匯出還原）</summary>'+
+    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；若換手機或使用 iPhone 主畫面捷徑，可用下方備份檔搬移。</p>'+
+    '<div class="notebtns" style="flex-wrap:wrap">'+
+    '<button type="button" data-action="import-from-rouwan">📥 從肉丸天書重新複製一份</button>'+
+    '<button type="button" data-action="export-backup">📤 匯出備份檔</button>'+
+    '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入備份檔<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
+    '</div></details>';
+}
 function notesTabHtml(){
-  return notesHtml()+datedNotesHtml();
+  return notesHtml()+datedNotesHtml()+backupCardHtml();
 }
 /* 解釋區塊統一做成標題按鈕收合：預設只顯示標題一行，想知道再按開 */
 function explainSection(title,action,open,body){
@@ -10229,7 +10258,7 @@ function ageSectionHtml(){
 }
 
 /* ===== 排班：人員、自動排班、月班表、手動修正、統計（存這台裝置 localStorage） ===== */
-var SCHED_KEY="xiaozhu-dessert-schedule-v1";
+/* SCHED_KEY 已於上方初始化，供首次自動從肉丸天書複製使用 */
 function loadSched(){
   try{var v=JSON.parse(localStorage.getItem(SCHED_KEY||"xiaozhu-dessert-schedule-v1")||"{}");
     return {people:Array.isArray(v.people)?v.people.filter(function(x){return x&&x.id&&x.name;}).map(function(x){
@@ -11375,6 +11404,48 @@ document.addEventListener("click",function(e){
   }
   else if(a==="holiday"){state.finder.holiday=val;state.finder.searched=false;render();}
   else if(a==="search"){state.finder.searched=true;render();}
+  else if(a==="import-from-rouwan"){
+    if(!confirm("確定要從本機「肉丸天書」重新複製排班與記事過來嗎？這會覆蓋丸丸記事目前資料，但不會影響肉丸天書。"))return;
+    var ok=seedFromRouwanOnce(true);
+    state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
+    state.notice=ok?"已從肉丸天書重新複製一份排班與記事（肉丸天書原資料仍保留）。":"這台裝置的瀏覽器目前沒有找到肉丸天書的資料，請改用備份檔匯入。";
+    render();
+  }
+  else if(a==="export-backup"){
+    try{
+      var payload=JSON.stringify({app:"wanwan-notes",exportedAt:TODAY,favs:state.favs,notes:state.notes,sched:state.sched},null,2);
+      var blob=new Blob([payload],{type:"application/json;charset=utf-8"});
+      var url=URL.createObjectURL(blob);
+      var link=document.createElement("a");
+      link.href=url;link.download="丸丸記事備份-"+TODAY+".json";
+      document.body.appendChild(link);link.click();document.body.removeChild(link);
+      setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      state.notice="已下載備份檔：丸丸記事備份-"+TODAY+".json";
+    }catch(ex){state.notice="匯出失敗，請稍後再試。";}
+    render();
+  }
+});
+document.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="backupFileInput"&&e.target.files&&e.target.files[0]){
+    var file=e.target.files[0],reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(String(reader.result||""));
+        if(!data||typeof data!=="object"||(!Array.isArray(data.favs)&&!Array.isArray(data.notes)&&!data.sched)){
+          state.notice="這不是有效的排班／記事備份檔。";render();return;
+        }
+        if(Array.isArray(data.favs))localStorage.setItem(FAV_KEY,JSON.stringify(data.favs));
+        if(Array.isArray(data.notes))localStorage.setItem(NOTES_KEY,JSON.stringify(data.notes));
+        if(data.sched&&typeof data.sched==="object")localStorage.setItem(SCHED_KEY,JSON.stringify(data.sched));
+        localStorage.setItem(SEED_FLAG_KEY,"1");
+        state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
+        state.notice="已成功匯入備份檔，排班與記事已更新！";
+      }catch(ex){state.notice="讀取備份檔失敗，請確認檔案格式是否正確。";}
+      e.target.value="";
+      render();
+    };
+    reader.readAsText(file,"utf-8");
+  }
 });
 document.addEventListener("keydown",function(e){
   if(e.key==="Enter"&&e.target&&e.target.id==="favTitleInput"){
