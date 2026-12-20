@@ -511,8 +511,8 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-raindrop{position:absolute;top:-22px;width:2px;height:18px;border-radius:999px;background:linear-gradient(180deg,transparent,rgba(186,230,253,.88));transform:rotate(14deg);animation:wxRainFall 1.05s linear infinite}
 .wx-rain-mist{position:absolute;inset:auto 0 0 0;height:28px;background:linear-gradient(180deg,transparent,rgba(125,211,252,.14))}
 /* Snow */
-.wx-flake{position:absolute;top:-16px;color:#fff;font-size:12px;line-height:1;opacity:.88;text-shadow:0 0 6px rgba(255,255,255,.65);animation:wxSnowFall 5.8s linear infinite}
-.wx-flake.dot{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 0 8px rgba(224,242,254,.9)}
+.wx-flake{position:absolute;top:-16px;color:#fff;font-size:12px;line-height:1;opacity:.92;will-change:transform,opacity;text-shadow:0 0 6px rgba(255,255,255,.7);animation:wxSnowFall 5.8s linear infinite}
+.wx-flake.dot{width:6px;height:6px;border-radius:999px;background:rgba(255,255,255,.95);box-shadow:0 0 8px rgba(224,242,254,.95)}
 .wx-snow-ground{position:absolute;inset:auto -8% -14px -8%;height:32px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(240,249,255,.32),rgba(224,242,254,.1) 60%,transparent 80%)}
 /* Storm */
 .wx-flash{position:absolute;inset:0;background:radial-gradient(circle at 72% 28%,rgba(254,249,195,.55),rgba(196,181,253,.22) 45%,transparent 75%);opacity:0;animation:wxFlash 5.5s ease-in-out infinite}
@@ -527,7 +527,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 @keyframes wxSnowFall{0%{transform:translate3d(0,-18px,0) rotate(0deg);opacity:0}12%{opacity:.95}50%{transform:translate3d(14px,115px,0) rotate(120deg)}100%{transform:translate3d(-10px,240px,0) rotate(260deg);opacity:.2}}
 @keyframes wxFlash{0%,86%,90%,94%,100%{opacity:0}88%{opacity:.75}92%{opacity:.45}}
 @keyframes wxBolt{0%,86%,90%,94%,100%{opacity:0;transform:scale(.96)}88%{opacity:1;transform:scale(1.02)}92%{opacity:.85;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.wx-sun-orb,.wx-sun-rays,.wx-star,.wx-cloud,.wx-fog-band,.wx-raindrop,.wx-flake,.wx-flash,.wx-bolt,.wx-bolt-l{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.wx-sun-orb,.wx-sun-rays,.wx-star,.wx-cloud,.wx-fog-band,.wx-flash,.wx-bolt,.wx-bolt-l{animation:none!important}.wx-flake,.wx-raindrop{animation:none!important;opacity:.85}.wx-flake:nth-of-type(3n+1),.wx-raindrop:nth-of-type(3n+1){top:18%}.wx-flake:nth-of-type(3n+2),.wx-raindrop:nth-of-type(3n+2){top:48%}.wx-flake:nth-of-type(3n),.wx-raindrop:nth-of-type(3n){top:74%}.wx-bolt{opacity:.85}}
 .wx-loc-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:#e2e8f0;max-width:85%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wx-loc-name{margin:8px 0 4px;font-size:28px;font-weight:800;letter-spacing:.02em;color:#fff}
 .wx-loc-time{margin:0;font-size:12px;color:rgba(244,246,251,.68)}
