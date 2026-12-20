@@ -514,6 +514,16 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-subhead h2,.wx-subhead h3{margin:0;color:#fff;font-size:17px}
 .wx-shell .dim,.wx-shell .small.dim{color:rgba(244,246,251,.65)}
 .wx-link{font-size:13px;font-weight:700;color:#7dd3fc;text-decoration:none}
+.wx-alerts{display:flex;flex-direction:column;gap:6px}
+.wx-alert{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:700;background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:#fecaca}
+.wx-alert.warn{background:rgba(251,191,36,.15);border-color:rgba(251,191,36,.42);color:#fef08a}
+.wx-alert.ok{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.35);color:#bbf7d0}
+.wx-eq-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);margin-top:6px;text-decoration:none;color:#f4f6fb}
+.wx-eq-mag{flex:0 0 54px;text-align:center;font-size:15px;font-weight:900;border-radius:10px;padding:5px 4px;background:rgba(251,191,36,.22);color:#fde047;border:1px solid rgba(251,191,36,.45)}
+.wx-eq-mag.m4{background:rgba(249,115,22,.25);color:#fed7aa;border-color:rgba(249,115,22,.5)}
+.wx-eq-mag.m5{background:rgba(239,68,68,.3);color:#fecaca;border-color:rgba(239,68,68,.6)}
+.wx-eq-body{flex:1;min-width:0;font-size:13px;line-height:1.4}
+.wx-eq-place{font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -11671,7 +11681,38 @@ var WX_EXTRA=[
 var WX_FAV_KEY="tw-jp-kr-weather-favs-v1";
 function wxLoadFavs(){try{var v=JSON.parse(localStorage.getItem(WX_FAV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
 function wxSaveFavs(){try{localStorage.setItem(WX_FAV_KEY,JSON.stringify(wxState.favs));}catch(e){}}
-var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false};
+var WX_EQ_BBOX={
+  TW:"minlatitude=20.5&maxlatitude=26.5&minlongitude=118.5&maxlongitude=123.5",
+  JP:"minlatitude=24.0&maxlatitude=46.0&minlongitude=123.0&maxlongitude=146.5",
+  KR:"minlatitude=32.5&maxlatitude=39.0&minlongitude=124.5&maxlongitude=131.5"
+};
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:""};
+function wxLoadEq(force){
+  var c=wxState.country;
+  if(!force&&wxState.eqCountry===c&&(wxState.eqs.length||wxState.eqLoading))return;
+  wxState.eqLoading=true;wxState.eqErr="";wxState.eqCountry=c;
+  var url="https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&limit=5&minmagnitude=3.5&orderby=time&"+(WX_EQ_BBOX[c]||WX_EQ_BBOX.TW);
+  fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得地震資料");return r.json();}).then(function(j){
+    if(wxState.eqCountry!==c)return;
+    wxState.eqs=((j&&j.features)||[]).map(function(f){
+      return{mag:f.properties.mag!=null?Number(f.properties.mag).toFixed(1):"—",place:f.properties.place||"未知地點",time:f.properties.time||0,depth:f.geometry&&f.geometry.coordinates?Math.round(f.geometry.coordinates[2]*10)/10:null,url:f.properties.url||""};
+    });
+    wxState.eqLoading=false;if(state.tab==="weather")render();
+  }).catch(function(e){wxState.eqLoading=false;wxState.eqErr=(e&&e.message)||"地震資料載入失敗";if(state.tab==="weather")render();});
+}
+function wxSevereAlerts(d){
+  var out=[];if(!d)return out;
+  var c=d.cur,td=d.daily[0]||{},hrs=d.hourly||[];
+  var hasStorm=c.code>=95||hrs.some(function(h){return h.code>=95;});
+  var hasHeavy=c.code===65||c.code===82||hrs.some(function(h){return h.code===65||h.code===82||h.prob>=85;});
+  if(hasStorm)out.push({lv:"",txt:"⛈️ 未來 24 小時可能有雷雨，外出注意落雷與瞬間強陣風。"});
+  if(hasHeavy)out.push({lv:"",txt:"🌧️ 未來 24 小時降雨機率偏高或有較大雨勢，記得帶傘並留意積水。"});
+  if(c.wind>=38)out.push({lv:"warn",txt:"💨 目前風勢較強（"+c.wind+" km/h），騎車與海邊活動請多加注意。"});
+  if(td.tmax>=35||c.temp>=35)out.push({lv:"",txt:"🔥 高溫提醒：今日最高約 "+td.tmax+"°C，多補充水分預防中暑。"});
+  if(td.tmin<=10||c.temp<=10)out.push({lv:"warn",txt:"🥶 低溫提醒：氣溫偏低（約 "+(Math.min(c.temp,td.tmin))+"°C），請注意保暖。"});
+  if(c.uv>=8)out.push({lv:"warn",txt:"☀️ 紫外線偏強（"+c.uv+"），外出建議防曬。"});
+  return out;
+}
 function wxLoadRv(){
   if(wxState.rvLoading)return;
   wxState.rvLoading=true;
@@ -11769,6 +11810,7 @@ function wxLoadWeather(force){
 }
 function weatherTabHtml(){
   if(wxState.loadedId!==wxState.loc.id&&!wxState.loading)setTimeout(function(){wxLoadWeather(false);},0);
+  if(wxState.eqCountry!==wxState.country&&!wxState.eqLoading)setTimeout(function(){wxLoadEq(false);},0);
   var loc=wxState.loc,d=wxState.data,isFav=wxState.favs.some(function(f){return f.id===loc.id;});
   var html='<div class="wx-shell" aria-label="台日韓即時天氣">';
   html+='<div class="wx-topbar"><div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><button type="button" class="wx-pill" data-wx="refresh" style="padding:6px 11px">↻</button></div>';
@@ -11798,6 +11840,9 @@ function weatherTabHtml(){
       '<div class="wx-metric"><div class="wx-mic">🌧️</div><div><div class="k">降雨機率</div><div class="v">'+d.cur.prob+'%</div></div></div></div>';
   }else{html+='</div>';}
   if(d){
+    var alerts=wxSevereAlerts(d);
+    html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 惡劣天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
+      (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'<div class="wx-alert ok">✅ 目前無明顯惡劣天氣訊號（強風／雷雨／豪雨／極端氣溫）</div>')+'</div></section>';
     html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay);return '<div class="wx-hr"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+hm.e+'</div><div style="font-weight:800">'+h.temp+'°</div><div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div></div>';}).join("")+'</div></section>';
     var vis=d.daily.slice(0,wxState.days);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
@@ -11820,13 +11865,25 @@ function weatherTabHtml(){
     html+=wxTileGridHtml(loc,wxState.jpMode);
     html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a class="wx-link" href="'+rUrl+'" target="_blank" rel="noopener">↗ 看動態播放</a></div>';
   }
-  html+='</section></div>';
+  html+='</section>';
+  html+='<section class="wx-card"><div class="wx-subhead"><h3>🌏 近期地震（規模 ≥ 3.5）</h3><div style="display:flex;gap:8px;align-items:center"><button type="button" class="wx-pill" data-wx="eq-refresh" style="padding:4px 10px;font-size:12px">↻ 更新</button>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/E/index.html" target="_blank" rel="noopener">↗ 氣象署地震</a>':'')+'</div></div>';
+  if(wxState.eqLoading&&!wxState.eqs.length)html+='<p class="dim" style="margin:4px 0 0">正在讀取最新地震資料…</p>';
+  else if(wxState.eqErr)html+='<p style="color:#fda4af;margin:4px 0 0">'+esc(wxState.eqErr)+'</p>';
+  else if(!wxState.eqs.length)html+='<p class="dim" style="margin:4px 0 0">近期此區域沒有規模 3.5 以上地震紀錄。</p>';
+  else{
+    html+=wxState.eqs.map(function(eq){
+      var mn=parseFloat(eq.mag)||0,cls=mn>=5?"m5":mn>=4?"m4":"";
+      var ts=eq.time?new Intl.DateTimeFormat("zh-TW",{timeZone:loc.tz||"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(eq.time)):"";
+      return '<a class="wx-eq-row" href="'+esc(eq.url||"#")+'" target="_blank" rel="noopener"><div class="wx-eq-mag '+cls+'">M'+eq.mag+'</div><div class="wx-eq-body"><div class="wx-eq-place">'+esc(eq.place)+'</div><div class="dim">'+ts+(eq.depth!=null?("・深度 "+eq.depth+" km"):"")+'</div></div></a>';
+    }).join("");
+  }
+  html+='<p class="small dim" style="margin:8px 0 0">資料來源：USGS 全球即時地震網</p></section></div>';
   return html;
 }
 document.addEventListener("click",function(e){
   var b=e.target&&e.target.closest&&e.target.closest("[data-wx]");if(!b)return;
   var act=b.getAttribute("data-wx"),val=b.getAttribute("data-wx-val");
-  if(act==="country"){wxState.country=val;wxState.loc=WX_PRESETS[val][0];wxState.data=null;wxState.query="";wxState.hits=[];wxLoadWeather(true);render();}
+  if(act==="country"){wxState.country=val;wxState.loc=WX_PRESETS[val][0];wxState.data=null;wxState.query="";wxState.hits=[];wxState.eqs=[];wxState.eqCountry="";wxLoadWeather(true);wxLoadEq(true);render();}
   else if(act==="loc"){var f=null;(WX_PRESETS[wxState.country]||[]).forEach(function(x){if(x.id===val)f=x;});if(f){wxState.loc=f;wxState.data=null;wxLoadWeather(true);render();}}
   else if(act==="fav-loc"){var fv=null;wxState.favs.forEach(function(x){if(x.id===val)fv=x;});if(fv){wxState.country=fv.country||"TW";wxState.loc=fv;wxState.data=null;wxLoadWeather(true);render();}}
   else if(act==="pick-hit"){var h=wxState.hits[parseInt(val,10)];if(h){wxState.country=h.country||"TW";wxState.loc=h;wxState.data=null;wxState.query="";wxState.hits=[];wxLoadWeather(true);render();}}
@@ -11835,6 +11892,7 @@ document.addEventListener("click",function(e){
   else if(act==="radar"){wxState.radarTab=val;wxState.bust=Date.now();render();}
   else if(act==="jpmode"){wxState.jpMode=val;render();}
   else if(act==="rv-refresh"){wxState.rvPath="";wxLoadRv();render();}
+  else if(act==="eq-refresh"){wxState.eqs=[];wxLoadEq(true);render();}
   else if(act==="radar-refresh"){wxState.bust=Date.now();render();}
   else if(act==="refresh"){wxState.bust=Date.now();wxLoadWeather(true);}
 });
