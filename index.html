@@ -9941,6 +9941,7 @@ function noteDetailSheetHtml(){
       (nph.length?'<label style="margin-top:12px">📎 附件照片（'+nph.length+' 張，點圖放大）</label>'+photoThumbsHtml(nph,"",true):'')+
       '<div class="btns">'+
       '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯</button>'+
+      '<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="note-detail-delete-note" data-value="'+esc(found.id)+'">刪除</button>'+
       '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
   }
   var date=d.date;if(!date)return "";
@@ -11984,6 +11985,20 @@ document.addEventListener("click",function(e){
   if(a==="note-detail-edit-day"){
     state.noteDetail=null;
     var op2=parseYmd(date);state.schedView={y:op2[0],m:op2[1]};state.tab="schedule";state.schedDay=date;state.schedNoteDraft=null;state.schedPhotoDraft=null;state.notice="";render();scrollPageTop();return;
+  }
+  if(a==="note-detail-delete-note"){
+    var delN=null;state.notes.forEach(function(n){if(n&&n.id===val)delN=n;});
+    if(!delN){state.noteDetail=null;render();return;}
+    var hasP=Array.isArray(delN.photos)&&delN.photos.length>0;
+    if(!confirm("確定要刪除這則記事"+(hasP?"與照片":"")+"嗎？"))return;
+    var oldP=hasP?delN.photos.slice():[];
+    state.notes=state.notes.filter(function(n){return n&&n.id!==val;});
+    saveNotes();
+    oldP.forEach(function(pid){if(!isPhotoReferenced(pid))deletePhotoFromIDB(pid);});
+    if(state.editingNoteId===val){state.editingNoteId="";state.noteDraft="";state.notePhotos=[];}
+    state.noteDetail=null;
+    state.notice="已刪除這則記事"+(hasP?"與照片":"")+"。";
+    render();return;
   }
   if(a==="note-detail-edit-note"){
     state.noteDetail=null;
