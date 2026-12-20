@@ -562,6 +562,20 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-tilegrid img{width:100%;height:100%;display:block;object-fit:cover;max-width:none;margin:0}
 .wx-pin{position:absolute;width:14px;height:14px;border-radius:999px;background:#f97316;border:2.5px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.55);transform:translate(-50%,-50%);pointer-events:none;z-index:5}
 .wx-tilecap{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:6px;z-index:6}
+.wx-reg-map{position:relative;width:100%;max-width:520px;aspect-ratio:1/1;margin:8px auto 0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#1b2c4a}
+.wx-reg-tiles{position:absolute;inset:0;pointer-events:none;filter:brightness(.88) saturate(.92) contrast(1.04)}
+.wx-reg-tiles img{position:absolute;display:block;max-width:none;margin:0}
+.wx-reg-pin{position:absolute;transform:translate(-50%,-50%);z-index:5;border:1px solid rgba(255,255,255,.32);background:rgba(15,23,42,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#f8fafc;border-radius:999px;padding:2px 6px;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;line-height:1.2;white-space:nowrap;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.42);transition:transform .15s ease,border-color .15s ease}
+.wx-reg-pin:hover{transform:translate(-50%,-50%) scale(1.08);border-color:#fff;z-index:9}
+.wx-reg-pin.is-snow{background:rgba(14,42,74,.9);border-color:rgba(186,230,253,.85);box-shadow:0 0 12px rgba(125,211,252,.5)}
+.wx-reg-pin.is-rain{border-color:rgba(96,165,250,.75)}
+.wx-reg-pin.is-cur{border-color:#facc15;box-shadow:0 0 0 2px rgba(250,204,21,.35),0 4px 12px rgba(0,0,0,.5);z-index:8}
+.wx-reg-pin .ic{font-size:14px;line-height:1}
+.wx-reg-pin .tp{color:#fde68a;font-weight:800}
+.wx-reg-pin.is-snow .tp{color:#e0f2fe}
+.wx-reg-inset{position:absolute;top:8px;left:8px;z-index:7;background:rgba(15,23,42,.84);border:1px solid rgba(255,255,255,.26);border-radius:10px;padding:5px 8px;display:flex;flex-direction:column;gap:3px;font-size:11px;color:#e2e8f0;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.wx-reg-inset button{border:0;background:transparent;color:#fff;padding:0;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wx-reg-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:7px;font-size:11.5px;color:rgba(244,246,251,.72)}
 .wx-subhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;min-width:0}
 .wx-subhead h2,.wx-subhead h3{margin:0;color:#fff;font-size:15.5px}
 .wx-shell .dim,.wx-shell .small.dim{color:rgba(244,246,251,.65)}
@@ -11773,7 +11787,82 @@ var WX_AIRPORTS={
     {id:"ap-tae",code:"TAE",country:"KR",name:"大邱機場",fullName:"大邱國際機場 (TAE)",lat:35.8941,lon:128.6589,tz:"Asia/Seoul"}
   ]
 };
-var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:"",aps:{},apCountry:"",apLoading:false,apErr:""};
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:"",aps:{},apCountry:"",apLoading:false,apErr:"",regs:{},regCountry:"",regLoading:false};
+var WX_REGION_CITIES={
+  JP:[
+    {id:"jp-sapporo",country:"JP",name:"札幌",fullName:"日本 北海道 札幌",lat:43.06,lon:141.35,tz:"Asia/Tokyo"},
+    {id:"jp-sendai",country:"JP",name:"仙台",fullName:"日本 宮城 仙台",lat:38.27,lon:140.87,tz:"Asia/Tokyo"},
+    {id:"jp-niigata",country:"JP",name:"新潟",fullName:"日本 新潟",lat:37.92,lon:139.04,tz:"Asia/Tokyo"},
+    {id:"jp-kanazawa",country:"JP",name:"金澤",fullName:"日本 石川 金澤",lat:36.56,lon:136.66,tz:"Asia/Tokyo"},
+    {id:"jp-tokyo",country:"JP",name:"東京",fullName:"日本 東京",lat:35.68,lon:139.69,tz:"Asia/Tokyo"},
+    {id:"jp-osaka",country:"JP",name:"大阪",fullName:"日本 大阪",lat:34.69,lon:135.50,tz:"Asia/Tokyo"},
+    {id:"jp-hiroshima",country:"JP",name:"廣島",fullName:"日本 廣島",lat:34.40,lon:132.46,tz:"Asia/Tokyo"},
+    {id:"jp-fukuoka",country:"JP",name:"福岡",fullName:"日本 福岡",lat:33.59,lon:130.40,tz:"Asia/Tokyo"},
+    {id:"jp-kagoshima",country:"JP",name:"鹿兒島",fullName:"日本 鹿兒島",lat:31.60,lon:130.56,tz:"Asia/Tokyo"},
+    {id:"jp-naha",country:"JP",name:"那霸",fullName:"日本 沖繩 那霸",lat:26.21,lon:127.68,tz:"Asia/Tokyo",inset:true}
+  ],
+  KR:[
+    {id:"kr-seoul",country:"KR",name:"首爾",fullName:"韓國 首爾",lat:37.57,lon:126.98,tz:"Asia/Seoul"},
+    {id:"kr-gangneung",country:"KR",name:"江陵",fullName:"韓國 江原 江陵",lat:37.75,lon:128.88,tz:"Asia/Seoul"},
+    {id:"kr-daejeon",country:"KR",name:"大田",fullName:"韓國 大田",lat:36.35,lon:127.38,tz:"Asia/Seoul"},
+    {id:"kr-daegu",country:"KR",name:"大邱",fullName:"韓國 大邱",lat:35.87,lon:128.60,tz:"Asia/Seoul"},
+    {id:"kr-gwangju",country:"KR",name:"光州",fullName:"韓國 光州",lat:35.16,lon:126.85,tz:"Asia/Seoul"},
+    {id:"kr-busan",country:"KR",name:"釜山",fullName:"韓國 釜山",lat:35.18,lon:129.08,tz:"Asia/Seoul"},
+    {id:"kr-jeju",country:"KR",name:"濟州",fullName:"韓國 濟州",lat:33.50,lon:126.53,tz:"Asia/Seoul"}
+  ]
+};
+function wxLoadRegions(force){
+  var c=wxState.country,list=WX_REGION_CITIES[c]||[];if(!list.length)return;
+  if(!force&&wxState.regCountry===c&&(wxState.regs[c]||wxState.regLoading))return;
+  wxState.regLoading=true;wxState.regCountry=c;
+  var lats=list.map(function(x){return x.lat;}).join(","),lons=list.map(function(x){return x.lon;}).join(",");
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+lats+"&longitude="+lons+"&current=temperature_2m,weather_code,is_day,snowfall&timezone=auto";
+  fetch(url).then(function(r){if(!r.ok)throw new Error("載入失敗");return r.json();}).then(function(j){
+    var arr=Array.isArray(j)?j:[j];
+    wxState.regs[c]=arr.map(function(it){
+      var cur=(it&&it.current)||{};
+      return{temp:cur.temperature_2m!=null?Math.round(cur.temperature_2m):null,code:cur.weather_code||0,isDay:cur.is_day!=null?cur.is_day:1,snow:cur.snowfall||0};
+    });
+    wxState.regLoading=false;if(state.tab==="weather")render();
+  }).catch(function(){wxState.regLoading=false;if(state.tab==="weather")render();});
+}
+function wxRegionMapHtml(country,curLoc){
+  var list=WX_REGION_CITIES[country]||[];if(!list.length)return "";
+  if(!wxState.regs[country]&&!wxState.regLoading)setTimeout(function(){wxLoadRegions(false);},0);
+  var cfg=country==="KR"?{z:6,latMin:32.8,latMax:38.9,lonMin:124.2,lonMax:130.9}:{z:5,latMin:30.2,latMax:45.4,lonMin:128.0,lonMax:146.9};
+  var n=Math.pow(2,cfg.z);
+  function tx(lon){return (lon+180)/360*n;}
+  function ty(lat){var r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;}
+  var x0=tx(cfg.lonMin),x1=tx(cfg.lonMax),y0=ty(cfg.latMax),y1=ty(cfg.latMin);
+  var spanX=x1-x0,spanY=y1-y0;
+  var ix0=Math.floor(x0),ix1=Math.floor(x1),iy0=Math.floor(y0),iy1=Math.floor(y1);
+  var tiles="";
+  for(var y=iy0;y<=iy1;y++)for(var x=ix0;x<=ix1;x++){
+    var l=((x-x0)/spanX*100).toFixed(3),t=((y-y0)/spanY*100).toFixed(3);
+    var w=(1/spanX*100+0.15).toFixed(3),h=(1/spanY*100+0.15).toFixed(3);
+    tiles+='<img src="https://tile.openstreetmap.org/'+cfg.z+'/'+((x%n+n)%n)+'/'+y+'.png" alt="" style="left:'+l+'%;top:'+t+'%;width:'+w+'%;height:'+h+'%">';
+  }
+  var data=wxState.regs[country]||[];
+  var pins="",insets="";
+  list.forEach(function(city,idx){
+    var wd=data[idx];
+    var isSnow=wd&&(wxIsSnow(wd.code)||wd.snow>0||(wd.temp!=null&&wd.temp<=1&&((wd.code>=51&&wd.code<=67)||(wd.code>=80&&wd.code<=82))));
+    var isRain=wd&&!isSnow&&((wd.code>=51&&wd.code<=67)||(wd.code>=80&&wd.code<=82)||(wd.code>=95));
+    var ic=wd?(isSnow?"❄️":wxWmo(wd.code,wd.isDay).e):"…";
+    var tp=(wd&&wd.temp!=null)?(wd.temp+"°"):"";
+    var cls="wx-reg-pin"+(isSnow?" is-snow":isRain?" is-rain":"")+(curLoc&&curLoc.name===city.name?" is-cur":"");
+    if(city.inset){
+      insets+='<button type="button" data-wx="pick-reg" data-wx-val="'+idx+'"><span style="font-size:14px">'+ic+'</span><span>'+esc(city.name)+'</span>'+(tp?'<span style="color:#fde68a">'+tp+'</span>':'')+'</button>';
+      return;
+    }
+    var px=((tx(city.lon)-x0)/spanX*100).toFixed(2),py=((ty(city.lat)-y0)/spanY*100).toFixed(2);
+    pins+='<button type="button" class="'+cls+'" style="left:'+px+'%;top:'+py+'%" data-wx="pick-reg" data-wx-val="'+idx+'" title="'+esc(city.fullName)+'"><span class="ic">'+ic+'</span><span>'+esc(city.name)+'</span>'+(tp?'<span class="tp">'+tp+'</span>':'')+'</button>';
+  });
+  var insetHtml=insets?'<div class="wx-reg-inset"><div style="font-size:10px;color:#94a3b8;font-weight:700">沖繩地區</div>'+insets+'</div>':'';
+  var cap=(country==="KR"?"韓國各區即時天氣":"日本各區即時天氣")+(wxState.regLoading?"・更新中…":"");
+  return '<div class="wx-reg-map"><div class="wx-reg-tiles">'+tiles+'</div>'+insetHtml+pins+'<div class="wx-tilecap">'+cap+'</div></div>'+
+    '<div class="wx-reg-legend"><span>☀️ 晴</span><span>⛅ 多雲</span><span>🌧️ 雨</span><span>❄️ 雪</span><span>｜點選城市可切換</span></div>';
+}
 function wxLoadAirports(force){
   var c=wxState.country,list=WX_AIRPORTS[c]||[];if(!list.length)return;
   if(!force&&wxState.apCountry===c&&(wxState.aps[c]||wxState.apLoading))return;
@@ -12064,9 +12153,14 @@ function weatherTabHtml(){
     html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="radar-refresh">↻ 重新整理圖資</button><a class="wx-link" href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">↗ 看氣象署動畫</a></div>';
   }else{
     var rUrl="https://soso20261213.github.io/weather-app/?view=radar&country="+encodeURIComponent(wxState.country)+"&loc="+encodeURIComponent(loc.id)+"&lat="+encodeURIComponent(loc.lat)+"&lon="+encodeURIComponent(loc.lon)+"&name="+encodeURIComponent(loc.name)+"&fullName="+encodeURIComponent(loc.fullName||loc.name)+"&tz="+encodeURIComponent(loc.tz||"");
-    html+='<div class="wx-seg"><button type="button" class="'+(wxState.jpMode==="radar"?"on":"")+'" data-wx="jpmode" data-wx-val="radar">雷達回波</button><button type="button" class="'+(wxState.jpMode==="rain"?"on":"")+'" data-wx="jpmode" data-wx-val="rain">雨區圖</button></div></div>';
-    html+=wxTileGridHtml(loc,wxState.jpMode);
-    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a class="wx-link" href="'+rUrl+'" target="_blank" rel="noopener">↗ 看動態播放</a></div>';
+    html+='<div class="wx-seg"><button type="button" class="'+(wxState.jpMode==="radar"?"on":"")+'" data-wx="jpmode" data-wx-val="radar">雷達回波</button><button type="button" class="'+(wxState.jpMode==="rain"?"on":"")+'" data-wx="jpmode" data-wx-val="rain">各區天氣</button></div></div>';
+    if(wxState.jpMode==="rain"){
+      html+=wxRegionMapHtml(wxState.country,loc);
+      html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="reg-refresh">↻ 更新各區天氣</button><a class="wx-link" href="'+rUrl+'" target="_blank" rel="noopener">↗ 看動態雷達</a></div>';
+    }else{
+      html+=wxTileGridHtml(loc,"radar");
+      html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a class="wx-link" href="'+rUrl+'" target="_blank" rel="noopener">↗ 看動態播放</a></div>';
+    }
   }
   html+='</section>';
   html+='<section class="wx-card"><div class="wx-subhead"><h3>🌏 近期地震（規模 ≥ 3.5）</h3><div style="display:flex;gap:8px;align-items:center"><button type="button" class="wx-pill" data-wx="eq-refresh" style="padding:4px 10px;font-size:12px">↻ 更新</button>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/E/index.html" target="_blank" rel="noopener">↗ 氣象署地震</a>':'')+'</div></div>';
@@ -12107,6 +12201,8 @@ document.addEventListener("click",function(e){
   else if(act==="radar"){wxState.radarTab=val;wxState.bust=Date.now();render();}
   else if(act==="jpmode"){wxState.jpMode=val;render();}
   else if(act==="rv-refresh"){wxState.rvPath="";wxLoadRv();render();}
+  else if(act==="reg-refresh"){delete wxState.regs[wxState.country];wxState.regCountry="";wxLoadRegions(true);render();}
+  else if(act==="pick-reg"){var rc=(WX_REGION_CITIES[wxState.country]||[])[parseInt(val,10)];if(rc){wxState.loc=rc;wxState.data=null;wxLoadWeather(true);render();scrollPageTop();}}
   else if(act==="eq-refresh"){wxState.eqs=[];wxLoadEq(true);render();}
   else if(act==="ap-refresh"){delete wxState.aps[wxState.country];wxState.apCountry="";wxLoadAirports(true);render();}
   else if(act==="pick-ap"){var ap=(WX_AIRPORTS[wxState.country]||[])[parseInt(val,10)];if(ap){wxState.loc=ap;wxState.data=null;wxLoadWeather(true);render();scrollPageTop();}}
