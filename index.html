@@ -11582,12 +11582,12 @@ function scheduleHtml(){
 var TABS=[["schedule","排班"],["notes","記事"],["calendar","月曆"],["weather","天氣"]];
 function weatherTabHtml(){
   var url="https://soso20261213.github.io/weather-app/";
-  return '<section class="card" aria-label="台日韓即時天氣" style="padding:10px">'+
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">'+
-    '<h2 style="margin:0;font-size:18px">🌤️ 台日韓即時天氣</h2>'+
-    '<a href="'+url+'" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:999px;padding:4px 10px;white-space:nowrap">↗ 全螢幕開啟</a></div>'+
-    '<iframe src="'+url+'" title="台日韓即時天氣" loading="lazy" style="width:100%;height:78vh;min-height:560px;border:0;border-radius:14px;background:#0f172a"></iframe>'+
-    '</section>';
+  return '<div aria-label="台日韓即時天氣" style="margin:0 -12px -12px">'+
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 6px">'+
+    '<span style="font-size:15px;font-weight:700;color:var(--dim)">🌤️ 台日韓即時天氣（含氣象署雷達）</span>'+
+    '<a href="'+url+'" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:999px;padding:3px 10px;white-space:nowrap">↗ 獨立開啟</a></div>'+
+    '<iframe src="'+url+'" title="台日韓即時天氣" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 135px);min-height:560px;border:0;background:#0b2545"></iframe>'+
+    '</div>';
 }
 function render(){
   document.getElementById("tabs").innerHTML=TABS.map(function(tb){
