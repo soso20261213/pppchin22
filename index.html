@@ -334,7 +334,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 /* 人多時自動縮列距：同日 6 人以上、9 人以上各縮一級，格子照樣長高，10 人以上全部顯示不截斷 */
 .schedcal.dense .chip{font-size:11.5px;min-height:19px;margin-top:1px;padding:0 1px}
 .schedcal.dense2 .chip{font-size:11px;min-height:17px;margin-top:1px;padding:0 1px;line-height:1.45}
-.schedcal .daynote{display:block;font-size:11px;line-height:1.35;letter-spacing:-.5px;text-align:left;color:var(--yi-tx);background:var(--yi-bg);border:1px dashed var(--gold);border-radius:5px;padding:2px 1px;margin-top:3px;word-break:break-all}
+.schedcal .daynote{display:block;width:100%;font:inherit;cursor:pointer;font-size:11px;line-height:1.35;letter-spacing:-.5px;text-align:left;color:var(--yi-tx);background:var(--yi-bg);border:1px dashed var(--gold);border-radius:5px;padding:2px 3px;margin-top:3px;word-break:break-all;min-height:0}
 .schedcal .favnote{color:var(--accent);font-weight:700;border-style:solid}
 .schedcal .notebtn{position:absolute;left:1px;bottom:0;min-height:20px;font-size:11px;line-height:1;color:var(--dim);border-radius:6px;padding:2px 4px}
 .monthpick{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
@@ -11157,9 +11157,9 @@ function schedCalHtml(y,m,dim,print){
       '<span class="dnum">'+d+'</span>'+
       (hol.length?'<span class="holname">'+esc(hol.map(schedHolLabel).join("、"))+'</span>':'')+
       (comp?'<span class="companyname">工作室休假</span>':'')+chips+
-      ((!print&&favNoteOf(date))?'<span class="daynote favnote">'+esc(favNoteOf(date))+'</span>':'')+
-      ((!print&&dayNoteDisplay(date))?'<span class="daynote">✎ '+esc(dayNoteDisplay(date))+'</span>':'')+
-      ((!print&&dayPhotosOf(date).length)?'<span class="daynote">📷 照片 '+dayPhotosOf(date).length+' 張</span>':'')+
+      ((!print&&favNoteOf(date))?'<button type="button" class="daynote favnote" data-action="sched-day" data-date="'+date+'" aria-label="開啟 '+date+' 記事">'+esc(favNoteOf(date))+'</button>':'')+
+      ((!print&&dayNoteDisplay(date))?'<button type="button" class="daynote" data-action="sched-day" data-date="'+date+'" aria-label="開啟 '+date+' 記事">✎ '+esc(dayNoteDisplay(date))+'</button>':'')+
+      ((!print&&dayPhotosOf(date).length)?'<button type="button" class="daynote" data-action="sched-day" data-date="'+date+'" aria-label="開啟 '+date+' 照片記事">📷 照片 '+dayPhotosOf(date).length+' 張</button>':'')+
       (print?'':'<button type="button" class="notebtn" data-action="sched-day" data-date="'+date+'" aria-label="'+date+' 小記事（只有你看得到）">記事</button>'+
       '<button type="button" class="addbtn" data-action="sched-day" data-date="'+date+'" aria-label="修正 '+date+' 全員班表">＋</button>')+
       '</div>';
