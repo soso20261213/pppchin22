@@ -229,7 +229,7 @@ textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);b
 .voicebtn.listening{border-color:#c62828!important;background:#c62828!important;color:#fff!important;animation:vpulse 1.1s infinite}
 @keyframes vpulse{0%,100%{opacity:1}50%{opacity:.72}}
 @media (prefers-color-scheme:dark){.voicebtn{border-color:#66bb6a!important;background:#2e7d32!important;color:#fff!important}}
-.voicebar{display:flex;justify-content:center;align-items:center;margin:-4px 0 -4px}
+.voicebar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 -4px}
 .voicecapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #1b5e36;background:linear-gradient(135deg,#2c7a4b,#1e5f38);color:#fff;border-radius:999px;padding:9px 24px;font-size:16px;font-weight:800;letter-spacing:.06em;min-height:44px;box-shadow:0 3px 10px rgba(44,122,75,.3);cursor:pointer}
 .voicecapsule:active{transform:scale(.97)}
 .vq-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -237,6 +237,21 @@ textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);b
 .voicestatus{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--gold)}
 .voicestatus:empty{display:none}
 .voicestatus.err{color:var(--accent)}
+.photocapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #1565c0;background:linear-gradient(135deg,#1976d2,#1565c0);color:#fff;border-radius:999px;padding:9px 20px;font-size:16px;font-weight:800;letter-spacing:.04em;min-height:44px;box-shadow:0 3px 10px rgba(21,101,192,.28);cursor:pointer}
+.photocapsule:active{transform:scale(.97)}
+.photobtn{border:2px solid #1565c0!important;background:#1976d2!important;color:#fff!important;font-weight:800;border-radius:999px!important;padding:8px 16px!important;box-shadow:0 2px 6px rgba(21,101,192,.22)}
+.photobtn.alt{background:#e3f2fd!important;color:#0d47a1!important}
+@media (prefers-color-scheme:dark){.photobtn.alt{background:#102a43!important;color:#90caf9!important;border-color:#64b5f6!important}}
+.photogrid{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.photowrap{position:relative;width:82px;height:82px;border-radius:10px;overflow:hidden;border:2px solid var(--border);background:var(--bg);flex-shrink:0}
+.photowrap img{width:100%;height:100%;object-fit:cover;display:block;cursor:pointer}
+.photodel{position:absolute;top:2px;right:2px;width:24px;height:24px;min-height:24px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;font-size:13px;font-weight:800;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.photoview-bg{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.photoview-bg img{max-width:100%;max-height:78dvh;border-radius:10px;object-fit:contain;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+.photoview-btns{display:flex;gap:10px;margin-top:14px}
+.photoview-btns button,.photoview-btns a{border-radius:999px;padding:10px 22px;font-size:16px;font-weight:800;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.photoview-btns .dl{background:#2c7a4b;color:#fff;border:2px solid #2c7a4b}
+.photoview-btns .cl{background:#fff;color:#222;border:2px solid #fff}
 .notecard{border-top:1px solid var(--border);padding:12px 2px 4px;margin-top:12px}
 .notecard p{margin:0;font-size:18px;line-height:1.7;word-break:break-word}
 .empty{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--dim);margin:0}
@@ -376,7 +391,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 }
 @page{size:A4 portrait;margin:8mm}
 @media print{
-  header,footer,.notice,.favsheet-bg,.voicebar,.voicebtn{display:none!important}
+  header,footer,.notice,.favsheet-bg,.voicebar,.voicebtn,.photobtn,.photogrid,.photoview-bg{display:none!important}
   body{background:#fff;color:#000}
   main{max-width:none;margin:0;padding:0;display:block}
   #app>*{display:none!important}
@@ -517,6 +532,8 @@ function xianSha256(input){
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
+<input type="file" id="photoCamInput" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="photoPickInput" accept="image/*" multiple style="display:none">
 <script>
 ;(function(root,factory){
   if (typeof define==='function'&&define.amd){
@@ -9318,7 +9335,7 @@ var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
   tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
-  favs:loadFavs(),notes:loadNotes(),noteDraft:"",editingNoteId:"",pendingFav:null,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
+  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,viewPhotoId:"",sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
 };
@@ -9392,6 +9409,84 @@ function toggleFav(date){
   else{state.pendingFav={date:date,edit:false};state.notice="";render();focusFavTitle();}
 }
 function focusFavTitle(){var el=document.getElementById("favTitleInput");if(el){el.focus();}}
+function cnNumToInt(s){
+  s=String(s||"").trim();
+  if(/^\d+$/.test(s))return parseInt(s,10);
+  var map={"零":0,"〇":0,"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+  if(s==="十")return 10;
+  if(s==="廿"||s==="二十")return 20;
+  if(s==="三十")return 30;
+  var m;
+  if((m=s.match(/^廿([一二三四五六七八九])$/)))return 20+map[m[1]];
+  if((m=s.match(/^([一二三])?十([一二三四五六七八九])?$/))){
+    var tens=m[1]?map[m[1]]:1,ones=m[2]?map[m[2]]:0;
+    return tens*10+ones;
+  }
+  if(s.length===1&&map[s]!==undefined)return map[s];
+  return NaN;
+}
+function validYmd(y,mo,d){
+  if(isNaN(y)||isNaN(mo)||isNaN(d)||mo<1||mo>12||d<1||d>31)return "";
+  var dt=new Date(Date.UTC(y,mo-1,d));
+  if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return "";
+  return fmtYmd(y,mo,d);
+}
+function parseSpokenDate(text){
+  var s=String(text||"").trim();
+  if(!s)return null;
+  var tp=parseYmd(TODAY),ty=tp[0],tm=tp[1];
+  var m,mo,d,cand;
+  if((m=s.match(/(20\d{2})\s*[年\/\-]\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/))){
+    cand=validYmd(parseInt(m[1],10),parseInt(m[2],10),parseInt(m[3],10));
+    if(cand)return {date:cand,label:m[0]};
+  }
+  if(/大後天/.test(s))return {date:addDays(TODAY,3),label:"大後天"};
+  if(/後天/.test(s))return {date:addDays(TODAY,2),label:"後天"};
+  if(/明天|明日/.test(s))return {date:addDays(TODAY,1),label:"明天"};
+  if(/今天|今日/.test(s))return {date:TODAY,label:"今天"};
+  if((m=s.match(/(\d{1,2}|[一二三四五六七八九十兩]{1,2})\s*天後/))){
+    var nd=cnNumToInt(m[1]);
+    if(!isNaN(nd)&&nd>0&&nd<=60)return {date:addDays(TODAY,nd),label:m[0]};
+  }
+  if((m=s.match(/(下個月|下月|這個月|這月|本月)\s*(\d{1,2}|[一二三四五六七八九廿十兩]{1,3})\s*[日號]/))){
+    d=cnNumToInt(m[2]);
+    var addM=(m[1].indexOf("下")===0)?1:0;
+    var dtM=new Date(Date.UTC(ty,tm-1+addM,1));
+    cand=validYmd(dtM.getUTCFullYear(),dtM.getUTCMonth()+1,d);
+    if(cand)return {date:cand,label:m[0]};
+  }
+  if((m=s.match(/(\d{1,2}|十[一二]?|[一二三四五六七八九])\s*月\s*(\d{1,2}|[一二三四五六七八九廿十兩]{1,3})\s*[日號]/))){
+    mo=cnNumToInt(m[1]);d=cnNumToInt(m[2]);
+    cand=validYmd(ty,mo,d);
+    if(cand&&diffDays(TODAY,cand)<0)cand=validYmd(ty+1,mo,d);
+    if(cand)return {date:cand,label:m[0]};
+  }
+  if((m=s.match(/(?:^|[^\d])(\d{1,2})\/(\d{1,2})(?:[^\d]|$)/))){
+    mo=parseInt(m[1],10);d=parseInt(m[2],10);
+    cand=validYmd(ty,mo,d);
+    if(cand&&diffDays(TODAY,cand)<0)cand=validYmd(ty+1,mo,d);
+    if(cand)return {date:cand,label:mo+"/"+d};
+  }
+  var wdMap={"日":0,"天":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6};
+  if((m=s.match(/(下個?|這個?|本)?(?:星期|禮拜|週|周)([一二三四五六日天])/))){
+    var prefix=m[1]||"",twd=wdMap[m[2]];
+    var curWd=weekdayOf(TODAY),curMon=(curWd+6)%7,tMon=(twd+6)%7,delta=0;
+    if(prefix.indexOf("下")===0){delta=(7-curMon)+tMon;}
+    else if(prefix.indexOf("這")===0||prefix==="本"){delta=tMon-curMon;if(delta<0)delta+=7;}
+    else{delta=(twd-curWd+7)%7;if(delta===0)delta=7;}
+    return {date:addDays(TODAY,delta),label:m[0]};
+  }
+  if((m=s.match(/(?:^|[^0-9月年])(\d{1,2}|[一二三四五六七八九廿十兩]{1,3})\s*[日號]/))){
+    d=cnNumToInt(m[1]);
+    cand=validYmd(ty,tm,d);
+    if(cand&&diffDays(TODAY,cand)<0){
+      var dtN=new Date(Date.UTC(ty,tm,1));
+      cand=validYmd(dtN.getUTCFullYear(),dtN.getUTCMonth()+1,d);
+    }
+    if(cand)return {date:cand,label:m[0].trim()};
+  }
+  return null;
+}
 var voiceRec=null,voiceTargetId="",voiceBtnEl=null;
 function voiceBtnHtml(targetId,label){
   var lbl=label||"🎤 語音輸入";
@@ -9489,7 +9584,17 @@ function toggleVoiceInput(targetId,btn){
         if(spoke){
           cur.value=prefix+spoke;
           syncVoiceDraft(targetId,cur.value);
-          setVoiceStatus(targetId,"✅ 語音已轉成文字，確認沒問題按儲存即可（想再補充可再按一次 🎤）。",false);
+          var det=(targetId==="voiceQuickInput"||(targetId==="noteInput"&&!state.editingNoteId))?parseSpokenDate(cur.value):null;
+          if(det&&targetId==="voiceQuickInput"&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
+            var qdEl=document.getElementById("voiceQuickDate");
+            if(qdEl)qdEl.value=det.date;
+            if(state.voiceQuick)state.voiceQuick.date=det.date;
+            setVoiceStatus(targetId,"✅ 已自動辨識「"+det.label+"」→ "+prettyDate(det.date)+"，確認沒問題按「儲存記事」即可！",false);
+          }else if(det&&targetId==="noteInput"){
+            setVoiceStatus(targetId,"✅ 已自動辨識「"+det.label+"」→ "+prettyDate(det.date)+"，按「新增記事」會直接存到這一天！",false);
+          }else{
+            setVoiceStatus(targetId,"✅ 語音已轉成文字，確認沒問題按儲存即可（想再補充可再按一次 🎤）。",false);
+          }
         }else if(cur.value===prefix&&sep){
           cur.value=base;
           syncVoiceDraft(targetId,base);
@@ -9504,18 +9609,181 @@ function toggleVoiceInput(targetId,btn){
     setVoiceStatus(targetId,"無法啟動語音輸入，請確認麥克風權限或改用鍵盤麥克風。",true);
   }
 }
+/* 照片附件儲存（IndexedDB 大容量＋自動壓縮，僅存這台裝置，不上傳雲端） */
+var PHOTO_DB_NAME="wanwan-photos-v1";
+var PHOTO_CACHE={};
+var photoTargetCtx="";
+function openPhotoDB(cb){
+  if(!window.indexedDB){cb(null);return;}
+  try{
+    var req=indexedDB.open(PHOTO_DB_NAME,1);
+    req.onupgradeneeded=function(ev){
+      var db=ev.target.result;
+      if(!db.objectStoreNames.contains("photos"))db.createObjectStore("photos",{keyPath:"id"});
+    };
+    req.onsuccess=function(){cb(req.result);};
+    req.onerror=function(){cb(null);};
+  }catch(e){cb(null);}
+}
+function loadAllPhotosFromIDB(cb){
+  openPhotoDB(function(db){
+    if(!db){if(cb)cb();return;}
+    try{
+      var tx=db.transaction("photos","readonly"),st=tx.objectStore("photos"),req=st.getAll();
+      req.onsuccess=function(){
+        (req.result||[]).forEach(function(item){if(item&&item.id&&item.data)PHOTO_CACHE[item.id]=item.data;});
+        if(cb)cb();
+      };
+      req.onerror=function(){if(cb)cb();};
+    }catch(e){if(cb)cb();}
+  });
+}
+function savePhotoToIDB(id,dataUrl){
+  PHOTO_CACHE[id]=dataUrl;
+  openPhotoDB(function(db){
+    if(!db)return;
+    try{var tx=db.transaction("photos","readwrite");tx.objectStore("photos").put({id:id,data:dataUrl});}catch(e){}
+  });
+}
+function deletePhotoFromIDB(id){
+  delete PHOTO_CACHE[id];
+  openPhotoDB(function(db){
+    if(!db)return;
+    try{var tx=db.transaction("photos","readwrite");tx.objectStore("photos").delete(id);}catch(e){}
+  });
+}
+function isPhotoReferenced(pid){
+  var used=false;
+  (state.notes||[]).forEach(function(n){if(n&&Array.isArray(n.photos)&&n.photos.indexOf(pid)>=0)used=true;});
+  if(!used&&state.sched&&state.sched.dayPhotos){
+    Object.keys(state.sched.dayPhotos).forEach(function(d){
+      var arr=state.sched.dayPhotos[d];
+      if(Array.isArray(arr)&&arr.indexOf(pid)>=0)used=true;
+    });
+  }
+  return used;
+}
+function collectReferencedPhotos(){
+  var out={};
+  (state.notes||[]).forEach(function(n){
+    if(n&&Array.isArray(n.photos))n.photos.forEach(function(pid){if(PHOTO_CACHE[pid])out[pid]=PHOTO_CACHE[pid];});
+  });
+  if(state.sched&&state.sched.dayPhotos){
+    Object.keys(state.sched.dayPhotos).forEach(function(d){
+      var arr=state.sched.dayPhotos[d];
+      if(Array.isArray(arr))arr.forEach(function(pid){if(PHOTO_CACHE[pid])out[pid]=PHOTO_CACHE[pid];});
+    });
+  }
+  return out;
+}
+function dayPhotosOf(date){
+  var arr=state.sched&&state.sched.dayPhotos&&state.sched.dayPhotos[date];
+  return Array.isArray(arr)?arr:[];
+}
+function compressImageFile(file,cb){
+  var reader=new FileReader();
+  reader.onerror=function(){cb("讀取圖片失敗");};
+  reader.onload=function(){
+    var img=new Image();
+    img.onerror=function(){cb("圖片格式無法辨識");};
+    img.onload=function(){
+      try{
+        var maxSide=1080,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        if(w>maxSide||h>maxSide){
+          if(w>=h){h=Math.round(h*maxSide/w);w=maxSide;}
+          else{w=Math.round(w*maxSide/h);h=maxSide;}
+        }
+        var c=document.createElement("canvas");
+        c.width=w;c.height=h;
+        var ctx=c.getContext("2d");
+        ctx.fillStyle="#ffffff";
+        ctx.fillRect(0,0,w,h);
+        ctx.drawImage(img,0,0,w,h);
+        cb(null,c.toDataURL("image/jpeg",0.78));
+      }catch(ex){cb("壓縮圖片失敗");}
+    };
+    img.src=String(reader.result||"");
+  };
+  reader.readAsDataURL(file);
+}
+function syncDraftBeforePhoto(ctx){
+  if(ctx==="note"){var el=document.getElementById("noteInput");if(el)state.noteDraft=el.value;}
+  else if(ctx==="quick"&&state.voiceQuick){
+    var qe=document.getElementById("voiceQuickInput");if(qe)state.voiceQuick.text=qe.value;
+    var qd=document.getElementById("voiceQuickDate");if(qd)state.voiceQuick.date=qd.value;
+  }
+  else if(ctx==="sched"){
+    var se=document.getElementById("schedDayNote");if(se)state.schedNoteDraft=se.value;
+    if(state.schedPhotoDraft===null)state.schedPhotoDraft=dayPhotosOf(state.schedDay).slice();
+  }
+}
+function getDraftPhotoArr(ctx){
+  if(ctx==="note"){if(!Array.isArray(state.notePhotos))state.notePhotos=[];return state.notePhotos;}
+  if(ctx==="quick"&&state.voiceQuick){if(!Array.isArray(state.voiceQuick.photos))state.voiceQuick.photos=[];return state.voiceQuick.photos;}
+  if(ctx==="sched"){if(!Array.isArray(state.schedPhotoDraft))state.schedPhotoDraft=dayPhotosOf(state.schedDay).slice();return state.schedPhotoDraft;}
+  return null;
+}
+function addPhotoFilesToCtx(files,ctx){
+  if(!files||!files.length)return;
+  syncDraftBeforePhoto(ctx);
+  var arr=getDraftPhotoArr(ctx);
+  if(!arr)return;
+  var list=[];
+  for(var i=0;i<files.length;i++){
+    if(files[i]&&(!files[i].type||files[i].type.indexOf("image/")===0))list.push(files[i]);
+  }
+  if(!list.length)return;
+  var left=list.length;
+  list.forEach(function(f){
+    compressImageFile(f,function(err,dataUrl){
+      if(!err&&dataUrl){
+        var pid="p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);
+        savePhotoToIDB(pid,dataUrl);
+        arr.push(pid);
+      }
+      left--;
+      if(left<=0)render();
+    });
+  });
+}
+function photoThumbsHtml(pids,editCtx){
+  if(!Array.isArray(pids)||!pids.length)return "";
+  return '<div class="photogrid">'+pids.map(function(pid){
+    var src=PHOTO_CACHE[pid];
+    if(!src)return "";
+    return '<div class="photowrap"><img src="'+src+'" alt="記事照片" data-action="photo-view" data-value="'+esc(pid)+'">'+
+      (editCtx?'<button type="button" class="photodel" data-action="photo-remove" data-ctx="'+editCtx+'" data-value="'+esc(pid)+'" aria-label="移除這張照片">✕</button>':'')+
+      '</div>';
+  }).join("")+'</div>';
+}
+function photoPickerBtnsHtml(ctx){
+  return '<button type="button" class="photobtn" data-action="photo-cam" data-ctx="'+ctx+'">📷 拍照</button>'+
+    '<button type="button" class="photobtn alt" data-action="photo-pick" data-ctx="'+ctx+'">🖼️ 相簿／選圖</button>';
+}
+function photoViewerHtml(){
+  if(!state.viewPhotoId)return "";
+  var src=PHOTO_CACHE[state.viewPhotoId];
+  if(!src)return "";
+  return '<div class="photoview-bg" role="dialog" aria-modal="true" aria-label="檢視照片" data-action="photo-view-close">'+
+    '<img src="'+src+'" alt="放大照片" onclick="event.stopPropagation()">'+
+    '<div class="photoview-btns" onclick="event.stopPropagation()">'+
+    '<a class="dl" href="'+src+'" download="記事照片-'+TODAY+'.jpg">💾 下載圖片</a>'+
+    '<button type="button" class="cl" data-action="photo-view-close">關閉</button></div></div>';
+}
 function voiceQuickBarHtml(){
-  return '<div class="voicebar"><button type="button" class="voicecapsule" data-action="voice-quick-open">🎤 語音記事</button></div>';
+  return '<div class="voicebar"><button type="button" class="voicecapsule" data-action="voice-quick-open">🎤 語音記事</button>'+
+    '<button type="button" class="photocapsule" data-action="photo-quick-open">📷 拍照記事</button></div>';
 }
 function voiceQuickSheetHtml(){
   if(!state.voiceQuick)return "";
   var vq=state.voiceQuick;
   var tmr=addDays(TODAY,1);
-  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音快速記事"><div class="favsheet">'+
-    '<h2>🎤 語音快速記事</h2>'+
-    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完文字會出現在下方，確認沒問題按「儲存記事」即可。</p>'+
+  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="快速記事"><div class="favsheet">'+
+    '<h2>🎤／📷 快速記事</h2>'+
+    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完文字或拍完照會顯示在下方（電腦也可按 Ctrl+V 直接貼上截圖），確認後按「儲存記事」。</p>'+
     '<textarea id="voiceQuickInput" rows="3" maxlength="1000" placeholder="按下方「🎤 語音輸入」開始講話，也可以手動修改…">'+esc(vq.text||"")+'</textarea>'+
     voiceStatusHtml("voiceQuickInput")+
+    '<div class="notebtns" style="margin-top:8px">'+photoPickerBtnsHtml("quick")+'</div>'+photoThumbsHtml(vq.photos,"quick")+
     '<label for="voiceQuickDate">存到哪一天？（不選＝存進記事欄）</label>'+
     '<input type="date" id="voiceQuickDate" value="'+esc(vq.date||"")+'">'+
     '<div class="vq-chips">'+
@@ -9618,6 +9886,7 @@ function dayDetail(date){
     (badges?'<div class="badges">'+badges+'</div>':'')+
     '<h3 class="sec" style="margin-top:14px">當日排班狀況</h3>'+workRows+
     (dNote?'<p style="margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--yi-bg);color:var(--yi-tx);font-size:15px"><b>當日記事：</b>'+esc(dNote).replace(/\n/g,"<br>")+'</p>':'')+
+    photoThumbsHtml(dayPhotosOf(date),"")+
     '<div style="margin-top:12px"><button type="button" class="goldbtn" data-action="open-sched-day" data-date="'+date+'">在排班檢視／編輯這一天</button></div>'+
     '<p class="small dim" style="margin:14px 0 0">宜、忌的詞點一下，有白話解釋。</p>'+
     '<h3 class="sec yi">宜'+(info.book?' <span class="small dim">（崇星堂黃正版）</span>':"")+'</h3>'+chips(info.yi,"yi")+
@@ -9643,6 +9912,7 @@ function notesHtml(){
   var editing=state.editingNoteId!=="";
   var list=state.notes.length?state.notes.map(function(n){
     return '<div class="notecard"><p>'+esc(n.text).replace(/\n/g,"<br>")+'</p>'+
+      photoThumbsHtml(n.photos,"")+
       (n.created?'<p class="small dim" style="margin:4px 0 0">'+esc(n.created)+'</p>':"")+
       '<div class="notebtns"><button type="button" data-action="edit-note" data-value="'+esc(n.id)+'">編輯</button>'+
       '<button type="button" class="delbtn" data-action="delete-note" data-value="'+esc(n.id)+'">刪除</button></div></div>';
@@ -9652,8 +9922,9 @@ function notesHtml(){
     '<textarea id="noteInput" aria-label="記事內容" rows="3" maxlength="1000" placeholder="寫點什麼…">'+esc(state.noteDraft)+'</textarea>'+
     '<div class="notebtns"><button type="button" class="goldbtn" data-action="save-home-note">'+(editing?"儲存修改":"新增記事")+'</button>'+
     voiceBtnHtml("noteInput","🎤 語音輸入")+
+    photoPickerBtnsHtml("note")+
     (editing?'<button type="button" data-action="cancel-edit-note">取消編輯</button>':"")+'</div>'+
-    voiceStatusHtml("noteInput")+list+'</section>';
+    voiceStatusHtml("noteInput")+photoThumbsHtml(state.notePhotos,"note")+list+'</section>';
 }
 function todayHtml(){
   return festivalsHtml()+homeFavsHtml()+
@@ -10469,8 +10740,9 @@ function loadSched(){
               return mo;})(),
             companyOff:Array.isArray(v.companyOff)?v.companyOff.filter(function(d){return typeof d==="string";}):[],
             dayNotes:(v.dayNotes&&typeof v.dayNotes==="object")?v.dayNotes:{},
+            dayPhotos:(v.dayPhotos&&typeof v.dayPhotos==="object")?v.dayPhotos:{},
             favSuppress:(v.favSuppress&&typeof v.favSuppress==="object")?v.favSuppress:{}};}
-  catch(e){return {people:[],months:{},companyOff:[],dayNotes:{},favSuppress:{}};}
+  catch(e){return {people:[],months:{},companyOff:[],dayNotes:{},dayPhotos:{},favSuppress:{}};}
 }
 function saveSched(){try{localStorage.setItem(SCHED_KEY,JSON.stringify(state.sched));}catch(e){}}
 function schedMonthKey(y,m){return y+"-"+(m<10?"0":"")+m;}
@@ -10760,6 +11032,7 @@ function schedCalHtml(y,m,dim,print){
       (comp?'<span class="companyname">工作室休假</span>':'')+chips+
       ((!print&&favNoteOf(date))?'<span class="daynote favnote">'+esc(favNoteOf(date))+'</span>':'')+
       ((!print&&dayNoteDisplay(date))?'<span class="daynote">✎ '+esc(dayNoteDisplay(date))+'</span>':'')+
+      ((!print&&dayPhotosOf(date).length)?'<span class="daynote">📷 照片 '+dayPhotosOf(date).length+' 張</span>':'')+
       (print?'':'<button type="button" class="notebtn" data-action="sched-day" data-date="'+date+'" aria-label="'+date+' 小記事（只有你看得到）">記事</button>'+
       '<button type="button" class="addbtn" data-action="sched-day" data-date="'+date+'" aria-label="修正 '+date+' 全員班表">＋</button>')+
       '</div>';
@@ -10809,6 +11082,8 @@ function schedDaySheetHtml(){
     '<label>這天的小記事（只有你看得到）</label>'+
     '<textarea id="schedDayNote" rows="2" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteDisplay(date))+'</textarea>'+
     voiceStatusHtml("schedDayNote")+
+    '<div class="notebtns" style="margin-top:8px">'+photoPickerBtnsHtml("sched")+'</div>'+
+    photoThumbsHtml(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined?state.schedPhotoDraft:dayPhotosOf(date),"sched")+
     '<div class="btns"><button type="button" class="primary" data-action="sched-note-save" data-date="'+date+'">儲存記事</button>'+
     voiceBtnHtml("schedDayNote","🎤 語音輸入")+
     '<button type="button" class="ghost" data-action="sched-day-cancel">取消</button></div></div></div>';
@@ -11139,7 +11414,7 @@ function render(){
   document.getElementById("app").dataset.tab=state.tab;
   document.getElementById("app").innerHTML=
     (state.notice?'<p class="notice" role="status">'+esc(state.notice)+'</p>':'')+voiceQuickBarHtml()+body+
-    termSheetHtml()+favSheetHtml()+voiceQuickSheetHtml()+schedSheetHtml()+unavailSheetHtml()+onlyWorkSheetHtml()+schedDaySheetHtml()+companyOffSheetHtml()+timePickHtml()+exportPreviewHtml()+
+    termSheetHtml()+favSheetHtml()+voiceQuickSheetHtml()+photoViewerHtml()+schedSheetHtml()+unavailSheetHtml()+onlyWorkSheetHtml()+schedDaySheetHtml()+companyOffSheetHtml()+timePickHtml()+exportPreviewHtml()+
     '<footer><button type="button" class="notecapsule" data-action="toggle-source" aria-expanded="'+(!!state.sourceOpen)+'" aria-label="'+(state.sourceOpen?"收合資料來源":"展開資料來源")+'">ⓘ 資料來源</button>'+
     (state.sourceOpen?noteSheetHtml("toggle-source","資料來源",'<p style="margin:8px 0 0">國定假日與補假依《紀念日及節日實施條例》及行政院人事行政總處辦公日曆表標示；國中小寒暑假依教育部原則推算，正式日期以官方公告為準。本工具免登入，所有排班與記事資料僅儲存在這台裝置。</p>'):"")+
     '<span class="ver">v1</span></footer>';
@@ -11171,9 +11446,38 @@ document.addEventListener("click",function(e){
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
   if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
   if(voiceRec)stopVoiceInput();
+  if(a==="photo-quick-open"){
+    state.voiceQuick={text:"",date:"",photos:[]};
+    state.notice="";
+    photoTargetCtx="quick";
+    render();
+    var pp=document.getElementById("photoPickInput");if(pp){pp.value="";pp.click();}
+    return;
+  }
+  if(a==="photo-cam"||a==="photo-pick"){
+    var ctx=btn.getAttribute("data-ctx")||"note";
+    syncDraftBeforePhoto(ctx);
+    photoTargetCtx=ctx;
+    var inp=document.getElementById(a==="photo-cam"?"photoCamInput":"photoPickInput");
+    if(inp){inp.value="";inp.click();}
+    return;
+  }
+  if(a==="photo-remove"){
+    var rctx=btn.getAttribute("data-ctx")||"note";
+    syncDraftBeforePhoto(rctx);
+    var rarr=getDraftPhotoArr(rctx);
+    if(rarr){
+      var idx=rarr.indexOf(val);
+      if(idx>=0)rarr.splice(idx,1);
+      if(!isPhotoReferenced(val))deletePhotoFromIDB(val);
+    }
+    render();
+    return;
+  }
+  if(a==="photo-view"){state.viewPhotoId=val||"";render();return;}
+  if(a==="photo-view-close"){state.viewPhotoId="";render();return;}
   if(a==="voice-quick-open"){
-    var defDate=(state.tab==="calendar"||state.tab==="today")?state.selected:"";
-    state.voiceQuick={text:"",date:""};
+    state.voiceQuick={text:"",date:"",photos:[]};
     state.notice="";
     render();
     var mbtn=document.getElementById("voiceQuickMicBtn");
@@ -11183,7 +11487,7 @@ document.addEventListener("click",function(e){
   if(a==="voice-quick-date"){
     var qd=document.getElementById("voiceQuickDate");
     if(qd)qd.value=date||"";
-    if(state.voiceQuick)state.voiceQuick.date=date||"";
+    if(state.voiceQuick){state.voiceQuick.date=date||"";state.voiceQuick.manualDate=true;}
     return;
   }
   if(a==="voice-quick-cancel"){state.voiceQuick=null;render();return;}
@@ -11192,23 +11496,34 @@ document.addEventListener("click",function(e){
     var qtxt=qta?qta.value.trim():"";
     var qdi=document.getElementById("voiceQuickDate");
     var qdate=qdi?qdi.value.trim():"";
-    if(!qtxt){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話或輸入內容。",true);return;}
+    if(!qdate&&qtxt&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
+      var detQ=parseSpokenDate(qtxt);
+      if(detQ)qdate=detQ.date;
+    }
+    var qphotos=(state.voiceQuick&&Array.isArray(state.voiceQuick.photos))?state.voiceQuick.photos.slice():[];
+    if(!qtxt&&!qphotos.length){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話、拍照或輸入內容。",true);return;}
     if(qdate&&/^\d{4}-\d{2}-\d{2}$/.test(qdate)){
-      if(!state.sched.dayNotes)state.sched.dayNotes={};
-      var prevN=state.sched.dayNotes[qdate]||"";
-      var mergedN=prevN?(prevN+"\n"+qtxt):qtxt;
-      state.sched.dayNotes[qdate]=mergedN;
+      if(qtxt){
+        if(!state.sched.dayNotes)state.sched.dayNotes={};
+        var prevN=state.sched.dayNotes[qdate]||"";
+        var mergedN=prevN?(prevN+"\n"+qtxt):qtxt;
+        state.sched.dayNotes[qdate]=mergedN;
+        syncNoteToFav(qdate,mergedN);
+      }
+      if(qphotos.length){
+        if(!state.sched.dayPhotos)state.sched.dayPhotos={};
+        state.sched.dayPhotos[qdate]=dayPhotosOf(qdate).concat(qphotos);
+      }
       saveSched();
-      syncNoteToFav(qdate,mergedN);
       state.voiceQuick=null;
-      state.notice="語音記事已存入 "+prettyDate(qdate)+"（排班與收藏已同步）！";
+      state.notice="快速記事已存入 "+prettyDate(qdate)+"（排班與收藏已同步）！";
       render();
     }else{
       var nowV=new Date();
-      state.notes.unshift({id:String(Date.now()),text:qtxt,created:nowV.getFullYear()+"/"+(nowV.getMonth()+1)+"/"+nowV.getDate()});
+      state.notes.unshift({id:String(Date.now()),text:qtxt||"📷 照片記事",created:nowV.getFullYear()+"/"+(nowV.getMonth()+1)+"/"+nowV.getDate(),photos:qphotos});
       saveNotes();
       state.voiceQuick=null;
-      state.notice="語音記事已存入「記事欄」，排班頁上方提醒也看得到！";
+      state.notice="快速記事已存入「記事欄」，排班頁上方提醒也看得到！";
       render();
     }
     return;
@@ -11216,7 +11531,7 @@ document.addEventListener("click",function(e){
   if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;render();if(val==="schedule")scrollPageTop();}
   else if(a==="select"){state.selected=date;state.marrySourceOpen=false;render();}
   else if(a==="pick"){var pk=parseYmd(date);state.selected=date;state.calView={y:pk[0],m:pk[1]};state.tab="calendar";state.notice="";state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;render();scrollPageTop();}
-  else if(a==="open-sched-day"){var op=parseYmd(date);state.schedView={y:op[0],m:op[1]};state.tab="schedule";state.schedDay=date;state.notice="";render();scrollPageTop();}
+  else if(a==="open-sched-day"){var op=parseYmd(date);state.schedView={y:op[0],m:op[1]};state.tab="schedule";state.schedDay=date;state.schedPhotoDraft=null;state.notice="";render();scrollPageTop();}
   else if(a==="prev-day"){state.selected=addDays(state.selected,-1);state.marrySourceOpen=false;render();}
   else if(a==="next-day"){state.selected=addDays(state.selected,1);state.marrySourceOpen=false;render();}
   else if(a==="go-today"){state.selected=TODAY;state.marrySourceOpen=false;render();}
@@ -11249,27 +11564,50 @@ document.addEventListener("click",function(e){
   else if(a==="save-home-note"){
     var ta=document.getElementById("noteInput");
     var text=ta?ta.value.trim():"";
-    if(!text){state.notice="記事是空的，先寫一點再存。";state.noteDraft="";render();return;}
+    var nphotos=Array.isArray(state.notePhotos)?state.notePhotos.slice():[];
+    if(!text&&!nphotos.length){state.notice="記事是空的，先寫一點或拍張照再存。";state.noteDraft="";render();return;}
+    var saveText=text||"📷 照片記事";
+    if(!state.editingNoteId&&text){
+      var detH=parseSpokenDate(text);
+      if(detH){
+        if(!state.sched.dayNotes)state.sched.dayNotes={};
+        var prevH=state.sched.dayNotes[detH.date]||"";
+        var mergedH=prevH?(prevH+"\n"+text):text;
+        state.sched.dayNotes[detH.date]=mergedH;
+        if(nphotos.length){
+          if(!state.sched.dayPhotos)state.sched.dayPhotos={};
+          state.sched.dayPhotos[detH.date]=dayPhotosOf(detH.date).concat(nphotos);
+        }
+        saveSched();
+        syncNoteToFav(detH.date,mergedH);
+        state.noteDraft="";state.notePhotos=[];
+        state.notice="✅ 已自動辨識「"+detH.label+"」，存到 "+prettyDate(detH.date)+"（排班、月曆與記事清單都看得到）！";
+        render();
+        return;
+      }
+    }
     if(state.editingNoteId){
-      state.notes.forEach(function(n){if(n.id===state.editingNoteId)n.text=text;});
+      state.notes.forEach(function(n){if(n.id===state.editingNoteId){n.text=saveText;n.photos=nphotos;}});
       state.notice="記事已更新，排班頁上方的記事提醒看得到。";
     }else{
       var now=new Date();
-      state.notes.unshift({id:String(Date.now()),text:text,created:now.getFullYear()+"/"+(now.getMonth()+1)+"/"+now.getDate()});
+      state.notes.unshift({id:String(Date.now()),text:saveText,created:now.getFullYear()+"/"+(now.getMonth()+1)+"/"+now.getDate(),photos:nphotos});
       state.notice="記事已新增，排班頁上方的記事提醒看得到，不用按收藏。";
     }
-    state.noteDraft="";state.editingNoteId="";saveNotes();render();
+    state.noteDraft="";state.notePhotos=[];state.editingNoteId="";saveNotes();render();
   }
   else if(a==="edit-note"){
     var found=null;state.notes.forEach(function(n){if(n.id===val)found=n;});
-    if(found){state.editingNoteId=val;state.noteDraft=found.text;state.notice="";}
+    if(found){state.editingNoteId=val;state.noteDraft=found.text;state.notePhotos=Array.isArray(found.photos)?found.photos.slice():[];state.notice="";}
     render();
     var ta2=document.getElementById("noteInput");if(ta2){ta2.focus();ta2.scrollIntoView({block:"center"});}
   }
-  else if(a==="cancel-edit-note"){state.editingNoteId="";state.noteDraft="";render();}
+  else if(a==="cancel-edit-note"){state.editingNoteId="";state.noteDraft="";state.notePhotos=[];render();}
   else if(a==="delete-note"){
+    var delNote=null;state.notes.forEach(function(n){if(n.id===val)delNote=n;});
     state.notes=state.notes.filter(function(n){return n.id!==val;});
-    if(state.editingNoteId===val){state.editingNoteId="";state.noteDraft="";}
+    if(delNote&&Array.isArray(delNote.photos))delNote.photos.forEach(function(pid){if(!isPhotoReferenced(pid))deletePhotoFromIDB(pid);});
+    if(state.editingNoteId===val){state.editingNoteId="";state.noteDraft="";state.notePhotos=[];}
     state.notice="記事已刪除";saveNotes();render();
   }
   else if(a==="toggle-sched-help"){state.schedHelpOpen=!state.schedHelpOpen;render();}
@@ -11543,11 +11881,16 @@ document.addEventListener("click",function(e){
     }
     if(!state.sched.dayNotes)state.sched.dayNotes={};
     if(ntxt)state.sched.dayNotes[date]=ntxt;else delete state.sched.dayNotes[date];
+    var sphotos=(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined)?state.schedPhotoDraft.slice():dayPhotosOf(date).slice();
+    if(!state.sched.dayPhotos)state.sched.dayPhotos={};
+    if(sphotos.length)state.sched.dayPhotos[date]=sphotos;else delete state.sched.dayPhotos[date];
     saveSched();
     var synced=ntxt?syncNoteToFav(date,ntxt):{changed:false};
     state.schedNoteDraft=null;
+    state.schedPhotoDraft=null;
     state.schedDay=null;
-    state.notice=!ntxt?"小記事已清除，收藏不動。"
+    state.notice=(!ntxt&&sphotos.length)?"照片已儲存到這天的小記事！"
+      :!ntxt?"小記事已清除，收藏不動。"
       :(favSuppressSegs(date).length&&!state.favs.some(function(f){return f.date===date;})&&!synced.changed)?"小記事已儲存。這天的收藏已刪除，不會因為存記事又加回來；要收藏在記事面板按新增收藏。"
       :synced.created?("小記事已儲存，收藏那邊也有了（主旨："+synced.title+"）。只有你看得到，匯出PDF/圖片不會出現。")
       :synced.changed?("小記事已儲存，收藏那邊也同步了（"+synced.title+"）。只有你看得到，匯出PDF/圖片不會出現。")
@@ -11558,8 +11901,8 @@ document.addEventListener("click",function(e){
   else if(a==="sched-image"){exportSchedImage();}
   else if(a==="export-download"){var pv2=state.exportPreview;downloadExportFile();state.exportPreview=null;state.notice=pv2?("已下載 "+pv2.y+" 年 "+pv2.m+" 月班表"+(pv2.kind==="pdf"?" PDF":"圖片")+"，下載後自己用 LINE 傳給員工。"):"";render();}
   else if(a==="export-close"){state.exportPreview=null;render();}
-  else if(a==="sched-day"){state.schedDay=date;state.schedNoteDraft=null;render();}
-  else if(a==="sched-day-cancel"){state.schedDay=null;state.schedNoteDraft=null;render();}
+  else if(a==="sched-day"){state.schedDay=date;state.schedNoteDraft=null;state.schedPhotoDraft=null;render();}
+  else if(a==="sched-day-cancel"){state.schedDay=null;state.schedNoteDraft=null;state.schedPhotoDraft=null;render();}
   else if(a==="sched-auto"){
     autoSchedule(state.schedView.y,state.schedView.m);
     var zeroNames=state.sched.people.filter(function(person){return schedStats(person,state.schedView.y,state.schedView.m).workDays===0;})
@@ -11650,7 +11993,7 @@ document.addEventListener("click",function(e){
   }
   else if(a==="export-backup"){
     try{
-      var payload=JSON.stringify({app:"wanwan-notes",exportedAt:TODAY,favs:state.favs,notes:state.notes,sched:state.sched},null,2);
+      var payload=JSON.stringify({app:"wanwan-notes",exportedAt:TODAY,favs:state.favs,notes:state.notes,sched:state.sched,photos:collectReferencedPhotos()},null,2);
       var blob=new Blob([payload],{type:"application/json;charset=utf-8"});
       var url=URL.createObjectURL(blob);
       var link=document.createElement("a");
@@ -11674,6 +12017,7 @@ document.addEventListener("change",function(e){
         if(Array.isArray(data.favs))localStorage.setItem(FAV_KEY,JSON.stringify(data.favs));
         if(Array.isArray(data.notes))localStorage.setItem(NOTES_KEY,JSON.stringify(data.notes));
         if(data.sched&&typeof data.sched==="object")localStorage.setItem(SCHED_KEY,JSON.stringify(data.sched));
+        if(data.photos&&typeof data.photos==="object"){Object.keys(data.photos).forEach(function(k){if(typeof data.photos[k]==="string")savePhotoToIDB(k,data.photos[k]);});}
         localStorage.setItem(SEED_FLAG_KEY,"1");
         state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
         state.notice="已成功匯入備份檔，排班與記事已更新！";
@@ -11697,6 +12041,7 @@ document.addEventListener("keydown",function(e){
     e.preventDefault();
     var b2=document.querySelector('[data-action="sched-fav-save"]');if(b2)b2.click();
   }
+  if(e.key==="Escape"&&state.viewPhotoId){state.viewPhotoId="";render();return;}
   if(e.key==="Escape"&&state.voiceQuick){stopVoiceInput();state.voiceQuick=null;render();}
   if(e.key==="Escape"&&state.pendingFav){state.pendingFav=null;render();}
   if(e.key==="Escape"&&state.timePick){state.timePick=null;render();}
@@ -11718,7 +12063,33 @@ document.addEventListener("change",function(e){
   else if(k==="sched-year"&&el.value){state.schedView={y:parseInt(el.value,10),m:state.schedView.m};state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;render();}
   else if(k==="sched-month"&&el.value){state.schedView={y:state.schedView.y,m:parseInt(el.value,10)};state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;render();}
 });
+document.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="voiceQuickDate"&&state.voiceQuick){
+    state.voiceQuick.date=e.target.value||"";
+    state.voiceQuick.manualDate=true;
+  }
+  if(e.target&&(e.target.id==="photoCamInput"||e.target.id==="photoPickInput")&&e.target.files&&e.target.files.length){
+    addPhotoFilesToCtx(e.target.files,photoTargetCtx||"note");
+    e.target.value="";
+  }
+});
+document.addEventListener("paste",function(e){
+  var items=e.clipboardData&&e.clipboardData.items;
+  if(!items)return;
+  var imgs=[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type&&items[i].type.indexOf("image/")===0){
+      var f=items[i].getAsFile();if(f)imgs.push(f);
+    }
+  }
+  if(!imgs.length)return;
+  var ctx=state.voiceQuick?"quick":state.schedDay?"sched":(document.getElementById("noteInput")?"note":"");
+  if(!ctx)return;
+  e.preventDefault();
+  addPhotoFilesToCtx(imgs,ctx);
+});
 render();
+loadAllPhotosFromIDB(function(){if(Object.keys(PHOTO_CACHE).length)render();});
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
 </body>
