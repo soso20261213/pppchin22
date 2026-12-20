@@ -9447,6 +9447,14 @@ function validYmd(y,mo,d){
   if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return "";
   return fmtYmd(y,mo,d);
 }
+function stripSpokenDate(text,label){
+  var s=String(text||"");
+  if(label){
+    var idx=s.indexOf(label);
+    if(idx>=0)s=s.slice(0,idx)+s.slice(idx+label.length);
+  }
+  return s.replace(/^[\s，,、。：:；;\-]+|[\s，,、。：:；;\-]+$/g,"").replace(/\s{2,}/g," ").trim();
+}
 function parseSpokenDate(text){
   var s=String(text||"").trim();
   if(!s)return null;
@@ -11666,9 +11674,15 @@ document.addEventListener("click",function(e){
     var qtxt=qta?qta.value.trim():"";
     var qdi=document.getElementById("voiceQuickDate");
     var qdate=qdi?qdi.value.trim():"";
-    if(!qdate&&qtxt&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
+    if(qtxt&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
       var detQ=parseSpokenDate(qtxt);
-      if(detQ)qdate=detQ.date;
+      if(detQ){
+        if(!qdate)qdate=detQ.date;
+        if(qdate===detQ.date){
+          var strippedQ=stripSpokenDate(qtxt,detQ.label);
+          if(strippedQ)qtxt=strippedQ;
+        }
+      }
     }
     var qphotos=(state.voiceQuick&&Array.isArray(state.voiceQuick.photos))?state.voiceQuick.photos.slice():[];
     if(!qtxt&&!qphotos.length){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話、拍照或輸入內容。",true);return;}
@@ -11741,9 +11755,10 @@ document.addEventListener("click",function(e){
     if(!state.editingNoteId&&text){
       var detH=parseSpokenDate(text);
       if(detH){
+        var saveH=stripSpokenDate(text,detH.label)||text;
         if(!state.sched.dayNotes)state.sched.dayNotes={};
         var prevH=state.sched.dayNotes[detH.date]||"";
-        var mergedH=prevH?(prevH+"\n"+text):text;
+        var mergedH=prevH?(prevH+"\n"+saveH):saveH;
         state.sched.dayNotes[detH.date]=mergedH;
         if(nphotos.length){
           if(!state.sched.dayPhotos)state.sched.dayPhotos={};
