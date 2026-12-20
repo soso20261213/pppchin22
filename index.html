@@ -56,6 +56,9 @@ main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-ar
 .special .d{color:var(--dim)}
 .special .cd{display:block;font-size:18px;font-weight:700;color:var(--accent);margin-top:2px}
 .festmore{text-align:center;margin-top:8px}
+.feedseg{display:flex;gap:6px;margin:6px 0 8px}
+.feedseg button{flex:1;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 10px;font-size:16px;font-weight:700;cursor:pointer}
+.feedseg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 /* 排班頁上方記事提醒：一列一件事停留顯示最近二天，不要把排班推太下面 */
 .schedremind .remindhead{margin:0 0 4px}
 .schedremind .remindhead b{font-size:17px;color:var(--accent)}
@@ -9338,7 +9341,7 @@ var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
   tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
-  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,viewPhotoId:"",noteDetail:null,dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
+  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
 };
@@ -9797,9 +9800,9 @@ function photoViewerHtml(){
   if(!state.viewPhotoId)return "";
   var src=PHOTO_CACHE[state.viewPhotoId];
   if(!src)return "";
-  return '<div class="photoview-bg" role="dialog" aria-modal="true" aria-label="檢視照片" data-action="photo-view-close">'+
-    '<img src="'+src+'" alt="放大照片" onclick="event.stopPropagation()">'+
-    '<div class="photoview-btns" onclick="event.stopPropagation()">'+
+  return '<div class="photoview-bg" role="dialog" aria-modal="true" aria-label="檢視照片" data-backdrop="photo-view-close">'+
+    '<img src="'+src+'" alt="放大照片">'+
+    '<div class="photoview-btns">'+
     '<a class="dl" href="'+src+'" download="記事照片-'+TODAY+'.jpg">💾 下載圖片</a>'+
     '<button type="button" class="cl" data-action="photo-view-close">關閉</button></div></div>';
 }
@@ -9810,7 +9813,7 @@ function noteDetailSheetHtml(){
     var found=null;(state.notes||[]).forEach(function(n){if(n&&n.id===d.noteId)found=n;});
     if(!found)return "";
     var nph=Array.isArray(found.photos)?found.photos:[];
-    return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-action="note-detail-close"><div class="favsheet" onclick="event.stopPropagation()">'+
+    return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
       '<h2>📝 記事詳情</h2>'+
       (found.created?'<p class="dim" style="margin:0 0 8px;font-size:15px">建立日期：'+esc(found.created)+'</p>':'')+
       '<p style="margin:6px 0;font-size:19px;line-height:1.7;word-break:break-word">'+esc(found.text).replace(/\n/g,"<br>")+'</p>'+
@@ -9824,7 +9827,7 @@ function noteDetailSheetHtml(){
   var title=favObj?favTitle(favObj):"";
   var body=dayNoteOf(date);
   var dph=dayPhotosOf(date);
-  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-action="note-detail-close"><div class="favsheet" onclick="event.stopPropagation()">'+
+  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
     '<h2>📝 '+prettyDate(date)+'</h2>'+
     '<p class="dim" style="margin:0 0 8px;font-size:16px">'+countdownText(date)+'</p>'+
     (title?'<p style="margin:6px 0;font-size:19px;font-weight:700;color:var(--accent)">★ '+esc(title)+'</p>':'')+
@@ -10167,10 +10170,23 @@ function backupCardHtml(){
     '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入備份檔<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
     '</div></details>';
 }
+/* 記事頁清單（2026-12-20 使用者）：預設只列一個月內，其他按「展開」往下延伸；
+   可切換「記事＋節日」（預設）或「只看記事」 */
 function notesFeedHtml(){
-  var list=schedRemindList();
-  if(!list.length)return "";
-  var rows=list.map(function(f){
+  var all=schedRemindList();
+  if(!all.length)return "";
+  var mode=state.notesFeedMode==="notes"?"notes":"all";
+  var list=mode==="notes"?all.filter(function(f){return f.kind==="fav"||f.kind==="note";}):all;
+  var limit=addDays(TODAY,30);
+  var near=list.filter(function(f){return f.date<=limit;});
+  var later=list.length-near.length;
+  var open=!!state.notesFeedOpen;
+  var shownList=open?list:near;
+  var seg='<div class="feedseg" role="group" aria-label="顯示範圍">'+
+    '<button type="button" data-action="notes-feed-mode" data-value="all" aria-pressed="'+(mode==="all")+'">記事＋節日</button>'+
+    '<button type="button" data-action="notes-feed-mode" data-value="notes" aria-pressed="'+(mode==="notes")+'">只看記事</button></div>';
+  var more=later?'<div class="festmore"><button type="button" class="festtoggle" data-action="toggle-notes-feed" aria-expanded="'+open+'">'+(open?"收合，只看一個月內 ▴":"展開一個月後的其他 "+later+" 個 ▾")+'</button></div>':"";
+  var rows=shownList.map(function(f){
     var p=parseYmd(f.date);
     var isPersonal=f.kind==="fav"||f.kind==="note";
     var cls="festrow favline"+(isPersonal?"":" festline");
@@ -10181,8 +10197,9 @@ function notesFeedHtml(){
       mark+'<b class="favtitle">'+esc(f.name)+'</b>'+phTag+' '+
       '<span class="favdate">'+p[0]+"/"+p[1]+"/"+p[2]+" 週"+WEEK[weekdayOf(f.date)]+'</span> '+
       '<span class="cd">'+countdownText(f.date)+'</span></button></div>';
-  }).join("");
-  return '<section class="card" aria-label="記事與節日"><h2 style="margin:0 0 4px">記事與節日</h2>'+
+  }).join("")||'<p class="dim" style="margin:8px 0 0">一個月內沒有'+(mode==="notes"?"記事":"記事或節日")+'。</p>';
+  rows+=more;
+  return '<section class="card" aria-label="記事與節日"><h2 style="margin:0 0 4px">記事與節日</h2>'+seg+
     noteToggle("toggle-home-fav-note",state.homeFavNoteOpen,"說明",'<p class="small dim" style="margin:8px 0 6px">照日期順序一列一列顯示：★ 金底是你的記事與重要日期，白底紅字是節日／國定假日／寒暑假；點任何一列就會跳到月曆那天看詳情與宜忌。</p>')+
     rows+'</section>';
 }
@@ -11170,7 +11187,7 @@ function schedDaySheetHtml(){
     voiceBtnHtml("schedDayNote","🎤 語音輸入")+
     '<button type="button" class="ghost" data-action="sched-day-cancel">'+(fromCal?"關閉":"取消")+'</button></div>';
   var peopleBlock=rows?('<p class="dim" style="margin:12px 0 8px;font-size:17px">點人員修正這天上班／休假／時間。</p>'+rows):'';
-  return '<div class="favsheet-bg" data-action="sched-day-cancel"><div class="favsheet" role="dialog" aria-modal="true" aria-label="這天記事與班表" onclick="event.stopPropagation()">'+
+  return '<div class="favsheet-bg" data-backdrop="sched-day-cancel"><div class="favsheet" role="dialog" aria-modal="true" aria-label="這天記事與班表">'+
     '<h2>'+pp[0]+' 年 '+pp[1]+' 月 '+pp[2]+' 日（週'+WEEK[weekdayOf(date)]+'）</h2>'+
     (hol.length?'<p class="small" style="color:var(--accent);font-weight:700">這天是'+esc(hol.map(function(h){return h.name;}).join("、"))+'，上班要發二倍工資。</p>':'')+
     (isCompanyOff(date)?'<p class="small" style="color:var(--accent);font-weight:700">這天是工作室休假日，全員休。</p>':'')+
@@ -11531,11 +11548,19 @@ document.addEventListener("visibilitychange",function(){if(document.hidden){stop
 window.addEventListener("pagehide",collapseSchedSettings);
 document.addEventListener("click",function(e){
   var btn=e.target.closest("[data-action]");
-  if(!btn)return;
+  if(!btn){
+    var bd=e.target&&e.target.getAttribute&&e.target.getAttribute("data-backdrop");
+    if(bd==="photo-view-close"){state.viewPhotoId="";render();}
+    else if(bd==="note-detail-close"){state.noteDetail=null;render();}
+    else if(bd==="sched-day-cancel"){if(voiceRec)stopVoiceInput();state.schedDay=null;state.schedNoteDraft=null;state.schedPhotoDraft=null;render();}
+    return;
+  }
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
   if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
   if(voiceRec)stopVoiceInput();
   if(a==="note-detail"){state.noteDetail={date:date||"",noteId:val||""};render();return;}
+  if(a==="notes-feed-mode"){state.notesFeedMode=val==="notes"?"notes":"all";try{localStorage.setItem("wanwan-notes-feed-mode",state.notesFeedMode);}catch(e2){}render();return;}
+  if(a==="toggle-notes-feed"){state.notesFeedOpen=!state.notesFeedOpen;render();return;}
   if(a==="note-detail-close"){state.noteDetail=null;render();return;}
   if(a==="note-detail-pick"){
     state.noteDetail=null;
