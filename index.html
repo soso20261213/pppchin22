@@ -11210,14 +11210,17 @@ function schedDaySheetHtml(){
       '<span class="cd">'+status+'</span></button>';
   }).join("");
   var fromCal=(state.tab==="calendar");
+  var curPhotos=(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined)?state.schedPhotoDraft:dayPhotosOf(date);
+  var hasDayNote=!!(dayNoteCombined(date)||state.favs.some(function(f){return f.date===date;})||curPhotos.length);
   var noteBlock='<label>📝 這天的記事與照片（只有你看得到）</label>'+
     '<textarea id="schedDayNote" rows="3" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteCombined(date))+'</textarea>'+
     voiceStatusHtml("schedDayNote")+
     '<div class="notebtns" style="margin-top:8px">'+photoPickerBtnsHtml("sched")+'</div>'+
     photoBusyHintHtml("sched")+
-    photoThumbsHtml(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined?state.schedPhotoDraft:dayPhotosOf(date),"sched",true)+
+    photoThumbsHtml(curPhotos,"sched",true)+
     '<div class="btns"><button type="button" class="primary" data-action="sched-note-save" data-date="'+date+'">儲存記事</button>'+
     voiceBtnHtml("schedDayNote","🎤 語音輸入")+
+    (hasDayNote?'<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="sched-note-delete" data-date="'+date+'">刪除</button>':'')+
     '<button type="button" class="ghost" data-action="sched-day-cancel">'+(fromCal?"關閉":"取消")+'</button></div>';
   var peopleBlock=rows?('<p class="dim" style="margin:12px 0 8px;font-size:17px">點人員修正這天上班／休假／時間。</p>'+rows):'';
   return '<div class="favsheet-bg" data-backdrop="sched-day-cancel"><div class="favsheet" role="dialog" aria-modal="true" aria-label="這天記事與班表">'+
@@ -12034,6 +12037,20 @@ document.addEventListener("click",function(e){
     saveFavs();
     state.notice="已刪除 "+prettyDate(date)+" 的收藏，排班格的主旨文字消失；小記事的其他內容保留。";
     render();
+  }
+  else if(a==="sched-note-delete"){
+    var delHasPh=dayPhotosOf(date).length>0;
+    if(!confirm("確定要刪除 "+prettyDate(date)+" 的記事"+(delHasPh?"與照片":"")+"嗎？"))return;
+    var oldPh=dayPhotosOf(date).slice();
+    if(state.sched.dayNotes)delete state.sched.dayNotes[date];
+    if(state.sched.dayPhotos)delete state.sched.dayPhotos[date];
+    saveSched();
+    oldPh.forEach(function(pid){if(!isPhotoReferenced(pid))deletePhotoFromIDB(pid);});
+    var dFavIdx=state.favs.findIndex(function(f){return f.date===date;});
+    if(dFavIdx>=0){state.favs.splice(dFavIdx,1);saveFavs();}
+    state.schedNoteDraft=null;state.schedPhotoDraft=null;state.schedDay=null;
+    state.notice="已刪除 "+prettyDate(date)+" 的記事"+(delHasPh?"與照片":"")+"。";
+    state.schedPeopleOpen=false;state.schedCompanyOpen=false;render();
   }
   else if(a==="sched-note-save"){
     if(photoBusyCount>0){setVoiceStatus("schedDayNote","⏳ 照片還在處理中，請等縮圖出現後再按儲存。",false);return;}
