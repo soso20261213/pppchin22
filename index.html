@@ -10941,6 +10941,14 @@ function dayNoteDisplay(date){
     var t=x.trim();return t&&favSegs.indexOf(t)<0&&t!==favNoteOf(date);
   }).join("\n");
 }
+function dayNoteCombined(date){
+  var fn=favNoteOf(date),out=[];
+  if(fn&&fn!=="收藏的日子")noteSegs(fn).forEach(function(x){if(out.indexOf(x)<0)out.push(x);});
+  dayNoteOf(date).split("\n").forEach(function(x){
+    var t=x.trim();if(t&&t!=="收藏的日子"&&out.indexOf(t)<0)out.push(t);
+  });
+  return out.join("\n");
+}
 function onlyWorkOfMonth(person,y,m){return (person.onlyWork||[]).filter(function(d){var pp=parseYmd(d);return pp[0]===y&&pp[1]===m;}).sort();}
 function autoShift(person,date){
   var wd=weekdayOf(date),hol=holidaysOfDate(date),pp=parseYmd(date);
@@ -11153,7 +11161,7 @@ function schedCalHtml(y,m,dim,print){
       return '<button type="button" class="'+cls+'" style="'+style+'" data-action="sched-cell" data-value="'+esc(person.id)+'" data-date="'+date+'" aria-label="'+esc(person.name)+" "+date+" 上班 "+hourLabel(sh.start)+"點到 "+hourLabel(sh.end)+'點">'+chipText(person,sh)+'</button>';
     }).join("");
     var comp=isCompanyOff(date);
-    return '<div class="cell'+(hol.length?" hol":"")+(comp?" company":"")+((wd===0||wd===6)?" we":"")+'">'+
+    return '<div class="cell'+(hol.length?" hol":"")+(comp?" company":"")+((wd===0||wd===6)?" we":"")+'"'+(print?'':' data-action="sched-day" data-date="'+date+'" style="cursor:pointer"')+'>'+
       '<span class="dnum">'+d+'</span>'+
       (hol.length?'<span class="holname">'+esc(hol.map(schedHolLabel).join("、"))+'</span>':'')+
       (comp?'<span class="companyname">工作室休假</span>':'')+chips+
@@ -11202,7 +11210,7 @@ function schedDaySheetHtml(){
   }).join("");
   var fromCal=(state.tab==="calendar");
   var noteBlock='<label>📝 這天的記事與照片（只有你看得到）</label>'+
-    '<textarea id="schedDayNote" rows="3" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteDisplay(date))+'</textarea>'+
+    '<textarea id="schedDayNote" rows="3" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteCombined(date))+'</textarea>'+
     voiceStatusHtml("schedDayNote")+
     '<div class="notebtns" style="margin-top:8px">'+photoPickerBtnsHtml("sched")+'</div>'+
     photoBusyHintHtml("sched")+
@@ -12041,16 +12049,28 @@ document.addEventListener("click",function(e){
     if(!state.sched.dayPhotos)state.sched.dayPhotos={};
     if(sphotos.length)state.sched.dayPhotos[date]=sphotos;else delete state.sched.dayPhotos[date];
     saveSched();
-    var synced=ntxt?syncNoteToFav(date,ntxt):{changed:false};
+    var favIdx=state.favs.findIndex(function(f){return f.date===date;});
+    var synced={changed:false};
+    if(ntxt){
+      var fsegs=noteSegs(ntxt).filter(function(x){return x!=="收藏的日子";});
+      var ftitle=fsegs.join("；");
+      if(favIdx>=0){
+        if(ftitle){setFavTitle(state.favs[favIdx],ftitle);saveFavs();synced={changed:true,created:false,title:ftitle};}
+      }else if(ftitle){
+        clearFavSuppress(date);
+        var nf2={date:date};setFavTitle(nf2,ftitle);state.favs.push(nf2);
+        state.favs.sort(function(x,y){return x.date<y.date?-1:1;});
+        saveFavs();synced={changed:true,created:true,title:ftitle};
+      }
+    }else if(favIdx>=0){
+      state.favs.splice(favIdx,1);saveFavs();
+    }
     state.schedNoteDraft=null;
     state.schedPhotoDraft=null;
     state.schedDay=null;
     state.notice=(!ntxt&&sphotos.length)?"照片已儲存到這天的小記事！"
-      :!ntxt?"小記事已清除，收藏不動。"
-      :(favSuppressSegs(date).length&&!state.favs.some(function(f){return f.date===date;})&&!synced.changed)?"小記事已儲存。這天的收藏已刪除，不會因為存記事又加回來；要收藏在記事面板按新增收藏。"
-      :synced.created?("小記事已儲存，收藏那邊也有了（主旨："+synced.title+"）。只有你看得到，匯出PDF/圖片不會出現。")
-      :synced.changed?("小記事已儲存，收藏那邊也同步了（"+synced.title+"）。只有你看得到，匯出PDF/圖片不會出現。")
-      :"小記事已儲存，排班頁上方的記事提醒看得到。只有你看得到，匯出PDF/圖片不會出現。";
+      :!ntxt?"這天的記事已清除。"
+      :"記事已儲存，排班、月曆與記事清單都已同步！";
     state.schedPeopleOpen=false;state.schedCompanyOpen=false;render();
   }
   else if(a==="sched-print"){exportSchedPdf();}
