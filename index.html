@@ -11975,11 +11975,20 @@ function wxSceneHtml(scene){
     return '<div class="wx-scene-layer"><div class="wx-cloud dark" style="top:8%;left:4%;width:86px;height:22px"></div><div class="wx-cloud dark" style="top:12%;right:6%;width:96px;height:24px;animation-delay:-5s"></div>'+drops+'<div class="wx-rain-mist"></div></div>';
   }
   if(scene==="snow"){
-    var flakes="";for(var s=0;s<18;s++){
-      var left=(3+s*5.35).toFixed(1),dur=(4.6+(s%5)*0.95).toFixed(2),del=(s*0.47%5.5).toFixed(2);
-      if(s%3===0){flakes+='<span class="wx-flake" style="left:'+left+'%;font-size:'+(11+(s%3)*4)+'px;animation-duration:'+dur+'s;animation-delay:-'+del+'s">❄</span>';}
-      else{flakes+='<span class="wx-flake dot" style="left:'+left+'%;width:'+(4+(s%3)*2)+'px;height:'+(4+(s%3)*2)+'px;animation-duration:'+dur+'s;animation-delay:-'+del+'s"></span>';}
-    }
+    // [left%, size(px), isCrystal(1/0), opacity, duration(s), delay(s)]
+    var fList=[
+      [6,16,1,.92,6.4,0.8],[13,5,0,.7,5.2,2.4],[19,10,1,.65,7.1,4.1],[26,7,0,.85,5.8,1.5],
+      [31,13,1,.8,6.8,3.6],[38,4,0,.55,4.9,0.3],[44,8,0,.9,6.1,2.9],[51,11,1,.68,7.4,5.0],
+      [57,5,0,.75,5.5,1.9],[63,17,1,.88,6.6,3.2],[69,4,0,.6,4.8,0.6],[75,7,0,.82,5.9,4.5],
+      [81,12,1,.74,7.0,2.1],[87,6,0,.9,5.4,3.9],[93,14,1,.85,6.3,1.1],[10,4,0,.5,6.9,4.8],
+      [23,15,1,.78,5.7,0.5],[36,6,0,.88,7.2,2.7],[49,4,0,.62,5.1,4.3],[66,9,0,.72,6.5,1.3],
+      [78,10,1,.6,5.6,3.4],[90,5,0,.68,6.7,0.2]
+    ];
+    var flakes=fList.map(function(f){
+      var base='left:'+f[0]+'%;opacity:'+f[3]+';animation-duration:'+f[4]+'s;animation-delay:-'+f[5]+'s';
+      if(f[2])return '<span class="wx-flake" style="'+base+';font-size:'+f[1]+'px">❄</span>';
+      return '<span class="wx-flake dot" style="'+base+';width:'+f[1]+'px;height:'+f[1]+'px"></span>';
+    }).join("");
     return '<div class="wx-scene-layer"><div class="wx-cloud" style="top:8%;left:5%;width:78px;height:20px;opacity:.55"></div><div class="wx-cloud" style="top:12%;right:5%;width:88px;height:22px;opacity:.45;animation-delay:-7s"></div>'+flakes+'<div class="wx-snow-ground"></div></div>';
   }
   if(scene==="storm"){
