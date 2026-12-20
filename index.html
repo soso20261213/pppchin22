@@ -225,10 +225,15 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);background:var(--input-bg);border-radius:10px;padding:12px;font:inherit;font-size:18px;line-height:1.6;resize:vertical}
 .notebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .notebtns button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 18px;font-size:17px;min-height:44px}
-.voicebtn{border:2px solid #2c7a4b!important;background:#e8f5ee!important;color:#1b5e36!important;font-weight:700}
+.voicebtn{border:2px solid #1b5e36!important;background:#2c7a4b!important;color:#fff!important;font-weight:800;border-radius:999px!important;padding:8px 18px!important;box-shadow:0 2px 6px rgba(44,122,75,.25)}
 .voicebtn.listening{border-color:#c62828!important;background:#c62828!important;color:#fff!important;animation:vpulse 1.1s infinite}
 @keyframes vpulse{0%,100%{opacity:1}50%{opacity:.72}}
-@media (prefers-color-scheme:dark){.voicebtn{border-color:#66bb6a!important;background:#1b3325!important;color:#a5d6a7!important}}
+@media (prefers-color-scheme:dark){.voicebtn{border-color:#66bb6a!important;background:#2e7d32!important;color:#fff!important}}
+.voicebar{display:flex;justify-content:center;align-items:center;margin:-4px 0 -4px}
+.voicecapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #1b5e36;background:linear-gradient(135deg,#2c7a4b,#1e5f38);color:#fff;border-radius:999px;padding:9px 24px;font-size:16px;font-weight:800;letter-spacing:.06em;min-height:44px;box-shadow:0 3px 10px rgba(44,122,75,.3);cursor:pointer}
+.voicecapsule:active{transform:scale(.97)}
+.vq-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vq-chips button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700;min-height:34px}
 .voicestatus{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--gold)}
 .voicestatus:empty{display:none}
 .voicestatus.err{color:var(--accent)}
@@ -371,7 +376,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 }
 @page{size:A4 portrait;margin:8mm}
 @media print{
-  header,footer,.notice,.favsheet-bg{display:none!important}
+  header,footer,.notice,.favsheet-bg,.voicebar,.voicebtn{display:none!important}
   body{background:#fff;color:#000}
   main{max-width:none;margin:0;padding:0;display:block}
   #app>*{display:none!important}
@@ -9404,6 +9409,7 @@ function setVoiceStatus(targetId,msg,isErr){
 function syncVoiceDraft(targetId,val){
   if(targetId==="noteInput")state.noteDraft=val;
   else if(targetId==="schedDayNote")state.schedNoteDraft=val;
+  else if(targetId==="voiceQuickInput"&&state.voiceQuick)state.voiceQuick.text=val;
 }
 function stopVoiceInput(){
   if(voiceRec){
@@ -9497,6 +9503,31 @@ function toggleVoiceInput(targetId,btn){
     stopVoiceInput();
     setVoiceStatus(targetId,"無法啟動語音輸入，請確認麥克風權限或改用鍵盤麥克風。",true);
   }
+}
+function voiceQuickBarHtml(){
+  return '<div class="voicebar"><button type="button" class="voicecapsule" data-action="voice-quick-open">🎤 語音記事</button></div>';
+}
+function voiceQuickSheetHtml(){
+  if(!state.voiceQuick)return "";
+  var vq=state.voiceQuick;
+  var tmr=addDays(TODAY,1);
+  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音快速記事"><div class="favsheet">'+
+    '<h2>🎤 語音快速記事</h2>'+
+    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完文字會出現在下方，確認沒問題按「儲存記事」即可。</p>'+
+    '<textarea id="voiceQuickInput" rows="3" maxlength="1000" placeholder="按下方「🎤 語音輸入」開始講話，也可以手動修改…">'+esc(vq.text||"")+'</textarea>'+
+    voiceStatusHtml("voiceQuickInput")+
+    '<label for="voiceQuickDate">存到哪一天？（不選＝存進記事欄）</label>'+
+    '<input type="date" id="voiceQuickDate" value="'+esc(vq.date||"")+'">'+
+    '<div class="vq-chips">'+
+    '<button type="button" data-action="voice-quick-date" data-date="">不指定（記事欄）</button>'+
+    '<button type="button" data-action="voice-quick-date" data-date="'+TODAY+'">今天</button>'+
+    '<button type="button" data-action="voice-quick-date" data-date="'+tmr+'">明天</button>'+
+    '</div>'+
+    '<div class="btns">'+
+    '<button type="button" id="voiceQuickMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceQuickInput" data-label="🎤 語音輸入">🎤 語音輸入</button>'+
+    '<button type="button" class="primary" data-action="voice-quick-save">儲存記事</button>'+
+    '<button type="button" class="ghost" data-action="voice-quick-cancel">取消</button>'+
+    '</div></div></div>';
 }
 function favSheetHtml(){
   if(!state.pendingFav)return "";
@@ -9774,9 +9805,11 @@ function datedNotesHtml(){
       return '<div class="favrow"><button type="button" class="main" data-action="pick" data-date="'+fav.date+'" aria-label="在月曆看 '+prettyDate(fav.date)+'">'+
         '<b><span class="favstar">★</span> <span class="favtitle">'+(favTitle(fav)?esc(favTitle(fav)):prettyDate(fav.date))+'</span></b>'+
         '<span class="cdline"><span class="favdate">'+prettyDate(fav.date).split("（")[0]+"（週"+WEEK[weekdayOf(fav.date)]+"）</span>・"+countdownText(fav.date)+'</span></button>'+
-        '<label style="display:block;margin-top:8px;font-weight:700;font-size:16px">主旨</label><div class="noterow" style="margin-top:4px"><input type="text" aria-label="'+fav.date+' 的主旨" data-note="'+fav.date+'" maxlength="100" value="'+esc(favTitle(fav))+'" placeholder="主旨（例：母親節禮盒備貨）" style="font-size:17px;padding:9px">'+
+        '<label style="display:block;margin-top:8px;font-weight:700;font-size:16px">主旨</label><div class="noterow" style="margin-top:4px"><input type="text" id="favNote-'+fav.date+'" aria-label="'+fav.date+' 的主旨" data-note="'+fav.date+'" maxlength="100" value="'+esc(favTitle(fav))+'" placeholder="主旨（例：母親節禮盒備貨）" style="font-size:17px;padding:9px">'+
+        voiceBtnHtml("favNote-"+fav.date,"🎤 語音")+
         '<button type="button" class="savebtn" data-action="save-note" data-date="'+fav.date+'">存主旨</button>'+
         '<button type="button" class="delbtn" data-action="remove-fav" data-date="'+fav.date+'" aria-label="刪除記事 '+fav.date+'">刪除</button></div>'+
+        voiceStatusHtml("favNote-"+fav.date)+
         '</div>';
     }).join("")+'</section>';
 }
@@ -11105,8 +11138,8 @@ function render(){
   var body=state.tab==="schedule"?scheduleHtml():state.tab==="notes"?notesTabHtml():calendarHtml();
   document.getElementById("app").dataset.tab=state.tab;
   document.getElementById("app").innerHTML=
-    (state.notice?'<p class="notice" role="status">'+esc(state.notice)+'</p>':'')+body+
-    termSheetHtml()+favSheetHtml()+schedSheetHtml()+unavailSheetHtml()+onlyWorkSheetHtml()+schedDaySheetHtml()+companyOffSheetHtml()+timePickHtml()+exportPreviewHtml()+
+    (state.notice?'<p class="notice" role="status">'+esc(state.notice)+'</p>':'')+voiceQuickBarHtml()+body+
+    termSheetHtml()+favSheetHtml()+voiceQuickSheetHtml()+schedSheetHtml()+unavailSheetHtml()+onlyWorkSheetHtml()+schedDaySheetHtml()+companyOffSheetHtml()+timePickHtml()+exportPreviewHtml()+
     '<footer><button type="button" class="notecapsule" data-action="toggle-source" aria-expanded="'+(!!state.sourceOpen)+'" aria-label="'+(state.sourceOpen?"收合資料來源":"展開資料來源")+'">ⓘ 資料來源</button>'+
     (state.sourceOpen?noteSheetHtml("toggle-source","資料來源",'<p style="margin:8px 0 0">國定假日與補假依《紀念日及節日實施條例》及行政院人事行政總處辦公日曆表標示；國中小寒暑假依教育部原則推算，正式日期以官方公告為準。本工具免登入，所有排班與記事資料僅儲存在這台裝置。</p>'):"")+
     '<span class="ver">v1</span></footer>';
@@ -11138,6 +11171,48 @@ document.addEventListener("click",function(e){
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
   if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
   if(voiceRec)stopVoiceInput();
+  if(a==="voice-quick-open"){
+    var defDate=(state.tab==="calendar"||state.tab==="today")?state.selected:"";
+    state.voiceQuick={text:"",date:""};
+    state.notice="";
+    render();
+    var mbtn=document.getElementById("voiceQuickMicBtn");
+    if(mbtn)toggleVoiceInput("voiceQuickInput",mbtn);
+    return;
+  }
+  if(a==="voice-quick-date"){
+    var qd=document.getElementById("voiceQuickDate");
+    if(qd)qd.value=date||"";
+    if(state.voiceQuick)state.voiceQuick.date=date||"";
+    return;
+  }
+  if(a==="voice-quick-cancel"){state.voiceQuick=null;render();return;}
+  if(a==="voice-quick-save"){
+    var qta=document.getElementById("voiceQuickInput");
+    var qtxt=qta?qta.value.trim():"";
+    var qdi=document.getElementById("voiceQuickDate");
+    var qdate=qdi?qdi.value.trim():"";
+    if(!qtxt){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話或輸入內容。",true);return;}
+    if(qdate&&/^\d{4}-\d{2}-\d{2}$/.test(qdate)){
+      if(!state.sched.dayNotes)state.sched.dayNotes={};
+      var prevN=state.sched.dayNotes[qdate]||"";
+      var mergedN=prevN?(prevN+"\n"+qtxt):qtxt;
+      state.sched.dayNotes[qdate]=mergedN;
+      saveSched();
+      syncNoteToFav(qdate,mergedN);
+      state.voiceQuick=null;
+      state.notice="語音記事已存入 "+prettyDate(qdate)+"（排班與收藏已同步）！";
+      render();
+    }else{
+      var nowV=new Date();
+      state.notes.unshift({id:String(Date.now()),text:qtxt,created:nowV.getFullYear()+"/"+(nowV.getMonth()+1)+"/"+nowV.getDate()});
+      saveNotes();
+      state.voiceQuick=null;
+      state.notice="語音記事已存入「記事欄」，排班頁上方提醒也看得到！";
+      render();
+    }
+    return;
+  }
   if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;render();if(val==="schedule")scrollPageTop();}
   else if(a==="select"){state.selected=date;state.marrySourceOpen=false;render();}
   else if(a==="pick"){var pk=parseYmd(date);state.selected=date;state.calView={y:pk[0],m:pk[1]};state.tab="calendar";state.notice="";state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;render();scrollPageTop();}
@@ -11622,6 +11697,7 @@ document.addEventListener("keydown",function(e){
     e.preventDefault();
     var b2=document.querySelector('[data-action="sched-fav-save"]');if(b2)b2.click();
   }
+  if(e.key==="Escape"&&state.voiceQuick){stopVoiceInput();state.voiceQuick=null;render();}
   if(e.key==="Escape"&&state.pendingFav){state.pendingFav=null;render();}
   if(e.key==="Escape"&&state.timePick){state.timePick=null;render();}
   if(e.key==="Escape"&&state.schedEdit){state.schedEdit=null;render();}
