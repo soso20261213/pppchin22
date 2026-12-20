@@ -225,6 +225,13 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);background:var(--input-bg);border-radius:10px;padding:12px;font:inherit;font-size:18px;line-height:1.6;resize:vertical}
 .notebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .notebtns button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 18px;font-size:17px;min-height:44px}
+.voicebtn{border:2px solid #2c7a4b!important;background:#e8f5ee!important;color:#1b5e36!important;font-weight:700}
+.voicebtn.listening{border-color:#c62828!important;background:#c62828!important;color:#fff!important;animation:vpulse 1.1s infinite}
+@keyframes vpulse{0%,100%{opacity:1}50%{opacity:.72}}
+@media (prefers-color-scheme:dark){.voicebtn{border-color:#66bb6a!important;background:#1b3325!important;color:#a5d6a7!important}}
+.voicestatus{margin:6px 0 0;font-size:14px;font-weight:700;color:var(--gold)}
+.voicestatus:empty{display:none}
+.voicestatus.err{color:var(--accent)}
 .notecard{border-top:1px solid var(--border);padding:12px 2px 4px;margin-top:12px}
 .notecard p{margin:0;font-size:18px;line-height:1.7;word-break:break-word}
 .empty{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;color:var(--dim);margin:0}
@@ -9380,6 +9387,117 @@ function toggleFav(date){
   else{state.pendingFav={date:date,edit:false};state.notice="";render();focusFavTitle();}
 }
 function focusFavTitle(){var el=document.getElementById("favTitleInput");if(el){el.focus();}}
+var voiceRec=null,voiceTargetId="",voiceBtnEl=null;
+function voiceBtnHtml(targetId,label){
+  var lbl=label||"🎤 語音輸入";
+  return '<button type="button" class="voicebtn" data-action="voice-input" data-target="'+targetId+'" data-label="'+esc(lbl)+'">'+lbl+'</button>';
+}
+function voiceStatusHtml(targetId){
+  return '<p class="voicestatus" id="voiceStatus-'+targetId+'" role="status" aria-live="polite"></p>';
+}
+function setVoiceStatus(targetId,msg,isErr){
+  var st=document.getElementById("voiceStatus-"+targetId);
+  if(!st)return;
+  st.textContent=msg||"";
+  st.className="voicestatus"+(isErr?" err":"");
+}
+function syncVoiceDraft(targetId,val){
+  if(targetId==="noteInput")state.noteDraft=val;
+  else if(targetId==="schedDayNote")state.schedNoteDraft=val;
+}
+function stopVoiceInput(){
+  if(voiceRec){
+    var r=voiceRec;voiceRec=null;
+    try{r.onresult=null;r.onerror=null;r.onend=null;r.stop();}catch(e){}
+  }
+  if(voiceBtnEl){
+    voiceBtnEl.classList.remove("listening");
+    voiceBtnEl.textContent=voiceBtnEl.getAttribute("data-label")||"🎤 語音輸入";
+    voiceBtnEl=null;
+  }
+  voiceTargetId="";
+}
+function toggleVoiceInput(targetId,btn){
+  if(voiceRec&&voiceTargetId===targetId){
+    stopVoiceInput();
+    setVoiceStatus(targetId,"已停止語音收音，確認文字無誤即可按儲存。",false);
+    return;
+  }
+  stopVoiceInput();
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    setVoiceStatus(targetId,"這台瀏覽器不支援網頁語音按鈕，請點輸入框後按手機鍵盤上的麥克風圖示即可語音輸入。",true);
+    return;
+  }
+  var el=document.getElementById(targetId);
+  if(!el)return;
+  var base=el.value||"";
+  var sep=(base&&!/[\s，。、；！？,.;!?]$/.test(base))?"，":"";
+  var prefix=base+sep;
+  var finalChunk="",lastSpoken="";
+  try{
+    var rec=new SR();
+    rec.lang="zh-TW";
+    rec.continuous=false;
+    rec.interimResults=true;
+    rec.maxAlternatives=1;
+    voiceRec=rec;voiceTargetId=targetId;voiceBtnEl=btn;
+    btn.classList.add("listening");
+    btn.textContent="⏹ 停止收音…";
+    setVoiceStatus(targetId,"🔴 正在聽你說話（支援手機或外接藍牙麥克風）…",false);
+    rec.onresult=function(ev){
+      var fin="",inter="";
+      for(var i=0;i<ev.results.length;i++){
+        var t=(ev.results[i][0]&&ev.results[i][0].transcript)||"";
+        if(ev.results[i].isFinal)fin+=t;
+        else inter+=t;
+      }
+      finalChunk=fin;
+      lastSpoken=(fin+inter).trim();
+      var cur=document.getElementById(targetId);
+      if(cur){
+        cur.value=prefix+fin+inter;
+        syncVoiceDraft(targetId,cur.value);
+      }
+    };
+    rec.onerror=function(ev){
+      var code=ev&&ev.error?ev.error:"";
+      if(code==="aborted")return;
+      var msg="語音辨識發生錯誤，請再試一次。";
+      if(code==="not-allowed"||code==="service-not-allowed")msg="⚠️ 請允許瀏覽器使用麥克風權限，或點輸入框用鍵盤內建麥克風。";
+      else if(code==="no-speech")msg="沒有聽到聲音，請再按一次 🎤 並靠近麥克風說話。";
+      else if(code==="audio-capture")msg="找不到麥克風，請確認手機或外接藍牙麥克風已連線。";
+      else if(code==="network")msg="語音辨識需要網路連線，請確認網路暢通。";
+      setVoiceStatus(targetId,msg,true);
+    };
+    rec.onend=function(){
+      if(voiceRec===rec){voiceRec=null;}
+      if(voiceBtnEl===btn){
+        btn.classList.remove("listening");
+        btn.textContent=btn.getAttribute("data-label")||"🎤 語音輸入";
+        voiceBtnEl=null;
+      }
+      var spoke=(finalChunk||lastSpoken||"").trim();
+      var cur=document.getElementById(targetId);
+      if(cur){
+        if(spoke){
+          cur.value=prefix+spoke;
+          syncVoiceDraft(targetId,cur.value);
+          setVoiceStatus(targetId,"✅ 語音已轉成文字，確認沒問題按儲存即可（想再補充可再按一次 🎤）。",false);
+        }else if(cur.value===prefix&&sep){
+          cur.value=base;
+          syncVoiceDraft(targetId,base);
+        }
+        try{cur.focus();}catch(e){}
+      }
+      voiceTargetId="";
+    };
+    rec.start();
+  }catch(e){
+    stopVoiceInput();
+    setVoiceStatus(targetId,"無法啟動語音輸入，請確認麥克風權限或改用鍵盤麥克風。",true);
+  }
+}
 function favSheetHtml(){
   if(!state.pendingFav)return "";
   var date=state.pendingFav.date,edit=state.pendingFav.edit;
@@ -9389,7 +9507,9 @@ function favSheetHtml(){
     '<p class="dim" style="margin:0;font-size:18px">'+prettyDate(date)+'・'+countdownText(date)+'</p>'+
     '<label for="favTitleInput">備註主旨</label>'+
     '<input type="text" id="favTitleInput" maxlength="100" value="'+esc(cur)+'" placeholder="填主旨，例如：訂婚、聚餐（可不填）" autocomplete="off">'+
+    voiceStatusHtml("favTitleInput")+
     '<div class="btns"><button type="button" class="primary" data-action="save-fav-title" data-date="'+date+'">儲存</button>'+
+    voiceBtnHtml("favTitleInput","🎤 語音輸入")+
     '<button type="button" class="ghost" data-action="cancel-fav-title">取消</button></div></div></div>';
 }
 function chips(items,tone){
@@ -9500,7 +9620,9 @@ function notesHtml(){
     noteToggle("toggle-notes-note",state.notesNoteOpen,"說明",'<p class="dim" style="margin:8px 0 10px">記錄想記的事，存在這台裝置的瀏覽器裡，每台裝置各自的。新增後會出現在排班頁上方的記事提醒，不用按收藏；刪掉記事提醒就跟著消失。</p>')+
     '<textarea id="noteInput" aria-label="記事內容" rows="3" maxlength="1000" placeholder="寫點什麼…">'+esc(state.noteDraft)+'</textarea>'+
     '<div class="notebtns"><button type="button" class="goldbtn" data-action="save-home-note">'+(editing?"儲存修改":"新增記事")+'</button>'+
-    (editing?'<button type="button" data-action="cancel-edit-note">取消編輯</button>':"")+'</div>'+list+'</section>';
+    voiceBtnHtml("noteInput","🎤 語音輸入")+
+    (editing?'<button type="button" data-action="cancel-edit-note">取消編輯</button>':"")+'</div>'+
+    voiceStatusHtml("noteInput")+list+'</section>';
 }
 function todayHtml(){
   return festivalsHtml()+homeFavsHtml()+
@@ -10623,11 +10745,15 @@ function schedFavManageHtml(date){
   if(fav){
     return '<div style="margin:12px 0 4px"><p style="margin:0;font-size:18px"><b class="favtitle">'+esc(favNoteOf(date))+'</b> <span class="small dim">（收藏的日子，只有你看得到）</span></p>'+
       '<label for="schedFavTitle">在這裡直接修改收藏主旨，或刪除這天的收藏（刪收藏不刪小記事的其他內容）</label>'+input+
+      voiceStatusHtml("schedFavTitle")+
       '<div class="btns"><button type="button" class="primary" data-action="sched-fav-save" data-date="'+date+'">修改主旨</button>'+
+      voiceBtnHtml("schedFavTitle","🎤 語音")+
       '<button type="button" class="ghost" data-action="sched-fav-remove" data-date="'+date+'">刪除收藏</button></div></div>';
   }
   return '<div style="margin:12px 0 4px"><label for="schedFavTitle">這天還沒收藏，要的話在這裡直接新增（會出現在收藏清單與首頁倒數）</label>'+input+
-    '<div class="btns"><button type="button" class="primary" data-action="sched-fav-save" data-date="'+date+'">新增收藏</button></div></div>';
+    voiceStatusHtml("schedFavTitle")+
+    '<div class="btns"><button type="button" class="primary" data-action="sched-fav-save" data-date="'+date+'">新增收藏</button>'+
+    voiceBtnHtml("schedFavTitle","🎤 語音")+'</div></div>';
 }
 function schedDaySheetHtml(){
   var date=state.schedDay;if(!date)return"";
@@ -10649,8 +10775,9 @@ function schedDaySheetHtml(){
     schedFavManageHtml(date)+
     '<label>這天的小記事（只有你看得到）</label>'+
     '<textarea id="schedDayNote" rows="2" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteDisplay(date))+'</textarea>'+
+    voiceStatusHtml("schedDayNote")+
     '<div class="btns"><button type="button" class="primary" data-action="sched-note-save" data-date="'+date+'">儲存記事</button>'+
-
+    voiceBtnHtml("schedDayNote","🎤 語音輸入")+
     '<button type="button" class="ghost" data-action="sched-day-cancel">取消</button></div></div></div>';
 }
 function printSheetHtml(y,m,dim){
@@ -11003,12 +11130,14 @@ function collapseSchedSettings(){
     render();
   }
 }
-document.addEventListener("visibilitychange",function(){if(document.hidden)collapseSchedSettings();});
+document.addEventListener("visibilitychange",function(){if(document.hidden){stopVoiceInput();collapseSchedSettings();}});
 window.addEventListener("pagehide",collapseSchedSettings);
 document.addEventListener("click",function(e){
   var btn=e.target.closest("[data-action]");
   if(!btn)return;
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
+  if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
+  if(voiceRec)stopVoiceInput();
   if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;render();if(val==="schedule")scrollPageTop();}
   else if(a==="select"){state.selected=date;state.marrySourceOpen=false;render();}
   else if(a==="pick"){var pk=parseYmd(date);state.selected=date;state.calView={y:pk[0],m:pk[1]};state.tab="calendar";state.notice="";state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;render();scrollPageTop();}
