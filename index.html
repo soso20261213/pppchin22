@@ -11790,7 +11790,7 @@ var WX_AIRPORTS={
     {id:"ap-tae",code:"TAE",country:"KR",name:"大邱機場",fullName:"大邱國際機場 (TAE)",lat:35.8941,lon:128.6589,tz:"Asia/Seoul"}
   ]
 };
-var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:"",aps:{},apCountry:"",apLoading:false,apErr:"",regs:{},regCountry:"",regLoading:false};
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:10,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false,eqs:[],eqCountry:"",eqLoading:false,eqErr:"",aps:{},apCountry:"",apLoading:false,apErr:"",regs:{},regCountry:"",regLoading:false};
 var WX_REGION_CITIES={
   JP:[
     {id:"jp-sapporo",country:"JP",name:"札幌",fullName:"日本 北海道 札幌",lat:43.06,lon:141.35,tz:"Asia/Tokyo"},
@@ -12087,19 +12087,15 @@ function wxLoadWeather(force){
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,snowfall,weather_code,wind_speed_10m"+
     "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day,snowfall"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max"+
-    "&forecast_days=16&timezone="+encodeURIComponent(loc.tz||"auto");
+    "&forecast_days=10&timezone="+encodeURIComponent(loc.tz||"auto");
   fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得氣象資料");return r.json();}).then(function(d){
     var tz=d.timezone||loc.tz||"Asia/Taipei",ct=(d.current&&d.current.time)||"";
     var ht=(d.hourly&&d.hourly.time)||[],si=ht.findIndex(function(t){return t>=ct.slice(0,13);});if(si<0)si=0;
     var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0};});
     var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){return{date:dt,tmax:Math.round(d.daily.temperature_2m_max[i]||0),tmin:Math.round(d.daily.temperature_2m_min[i]||0),prob:d.daily.precipitation_probability_max[i]||0,code:d.daily.weather_code[i]||0,ext:false};});
-    var last=daily[daily.length-1],tail=daily.slice(-5);
-    var fb={max:Math.round(wxAvg(tail.map(function(x){return x.tmax;}))||20),min:Math.round(wxAvg(tail.map(function(x){return x.tmin;}))||15),prob:Math.round(wxAvg(tail.map(function(x){return x.prob;}))||30)};
-    return wxFetchExtended(loc.lat,loc.lon,tz,wxAddDays(last.date,1),wxAddDays(last.date,5),fb).then(function(ext){
-      if(wxState.loadedId!==loc.id)return;
-      wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,daily:daily.concat(ext),extSrc:(ext[0]&&ext[0].src)||"Seasonal"};
-      wxState.loading=false;if(state.tab==="weather")render();
-    });
+    if(wxState.loadedId!==loc.id)return;
+    wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,daily:daily,extSrc:""};
+    wxState.loading=false;if(state.tab==="weather")render();
   }).catch(function(e){wxState.loading=false;wxState.err=(e&&e.message)||"載入失敗，請稍後再試。";if(state.tab==="weather")render();});
 }
 function weatherTabHtml(){
@@ -12142,13 +12138,12 @@ function weatherTabHtml(){
     html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
       (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'')+'</div></section>';
     html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div></section>';
-    var vis=d.daily.slice(0,wxState.days);
+    var vis=d.daily.slice(0,10);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
-    html+='<section class="wx-card"><div class="wx-subhead"><h3>多日預報</h3><div class="wx-seg">'+[7,14,21].map(function(n){return '<button type="button" class="'+(wxState.days===n?"on":"")+'" data-wx="days" data-wx-val="'+n+'">'+n+' 天</button>';}).join("")+'</div></div>';
+    html+='<section class="wx-card"><div class="wx-subhead"><h3>10 日預報</h3></div>';
     html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),pIc=wxProbIcon(x.code,x.tmin),lp=(x.tmin-mn)/(mx-mn)*100,wp=Math.max(10,(x.tmax-x.tmin)/(mx-mn)*100);
-      return '<div class="wx-dayrow'+(x.ext?" ext":"")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b>'+(x.ext?'<div style="font-size:11px;color:#fde047;font-weight:700">延伸趨勢</div>':"")+'</div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:'+(pIc==="❄️"?"#e0f2fe":"#7dd3fc")+';font-weight:700">'+pIc+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
+      return '<div class="wx-dayrow"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b></div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:'+(pIc==="❄️"?"#e0f2fe":"#7dd3fc")+';font-weight:700">'+pIc+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
     }).join("");
-    if(wxState.days===21)html+='<p class="small dim" style="margin:8px 0 0">※ 第 1–16 天採 Open-Meteo 標準預報；第 17–21 天採 '+(d.extSrc==="Seasonal"?"Seasonal 季節趨勢預報":d.extSrc==="Ensemble"?"Ensemble 系集預報":"延伸趨勢推估")+'（虛線標示）。</p>';
     html+='</section>';
   }
   html+='<section class="wx-card"><div class="wx-subhead"><h3>雷達回波與雨量圖</h3>';
