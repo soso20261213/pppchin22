@@ -71,8 +71,14 @@ main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-ar
 .schedremind .special b{flex:1;min-width:0;font-size:15px;line-height:1.35}
 .schedremind .special span{font-size:13px;white-space:nowrap}
 .schedremind .special .cd{font-size:15px;margin-top:0;white-space:nowrap}
-.schedremind .special .kindtag{flex-shrink:0;font-size:11px;padding:0 6px;margin-bottom:0}
-.schedremind .special .kindtag.note{border:1px solid var(--gold);color:var(--gold)}
+.schedremind .special .kindtag{flex-shrink:0;font-size:12px;font-weight:800;padding:2px 8px;margin-bottom:0;border-radius:999px;line-height:1.2}
+.schedremind .special .kindtag.note,.schedremind .special .kindtag.fav{background:#d7f0df;color:#1f5c37;border:1px solid #9fd4b2}
+.schedremind .special .kindtag.fest{background:var(--accent);color:var(--on-accent);border:0}
+.schedremind .special .kindtag.school{background:#2f6f9f;color:#fff;border:0}
+.schedremind .special.sr-note b{color:var(--text)}
+.schedremind .special.sr-fest b{color:var(--accent)}
+.schedremind .special.sr-school b{color:#1d4e6e}
+.schedremind .special .phototag{display:inline-flex;align-items:center;width:auto;align-self:flex-start;flex:0 0 auto}
 .schedremind .remindmeta{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0}
 .schedremind .festmore{margin-top:4px}
 /* 節日倒數展開後：收合列固定在標題列下方，滑到哪都按得到，不用滑到最下面 */
@@ -10746,12 +10752,15 @@ function schedRemindList(){
 function schedRemindCard(f){
   var p=parseYmd(f.date),diff=diffDays(TODAY,f.date);
   var cd=diff===0?"就是今天":diff===1?"明天":"還有 "+diff+" 天";
-  var tagText=f.tag||(f.kind==="fest"?"節日":"");
-  var tag=tagText?'<span class="kindtag '+f.kind+'">'+esc(tagText)+'</span>':"";
-  var ph=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
   var isP=(f.kind==="note"||f.kind==="fav");
+  var isS=(f.kind==="school");
+  var tagText=isP?"記事":isS?"寒暑假":"節日";
+  var tagCls=isP?"note":isS?"school":"fest";
+  var cardCls="special "+(isP?"sr-note":isS?"sr-school":"sr-fest");
+  var tag='<span class="kindtag '+tagCls+'">'+tagText+'</span>';
+  var ph=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
   var actAttr=isP?('data-action="note-detail" data-date="'+f.date+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
-  return '<button type="button" class="special" '+actAttr+' aria-label="看'+esc((f.tag?f.tag+"：":"")+f.name)+' '+f.date+' 詳情">'+tag+'<b>'+esc(f.name)+ph+'</b><span class="remindmeta"><span>'+p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(f.date)]+'）</span><span class="cd">'+cd+'</span></span></button>';
+  return '<button type="button" class="'+cardCls+'" '+actAttr+' aria-label="看'+esc(tagText+"："+f.name)+' '+f.date+' 詳情">'+tag+'<b>'+esc(f.name)+ph+'</b><span class="remindmeta"><span>'+p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(f.date)]+'）</span><span class="cd">'+cd+'</span></span></button>';
 }
 function schedRemindHtml(){
   var list=schedRemindList();
