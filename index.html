@@ -12139,8 +12139,8 @@ function weatherTabHtml(){
   }else{html+='</div></div>';}
   if(d){
     var alerts=wxSevereAlerts(d);
-    html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 惡劣天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
-      (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'<div class="wx-alert ok">✅ 目前無明顯惡劣天氣訊號（強風／雷雨／降雪／豪雨／極端氣溫）</div>')+'</div></section>';
+    html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
+      (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'')+'</div></section>';
     html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div></section>';
     var vis=d.daily.slice(0,wxState.days);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
