@@ -211,6 +211,7 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .favdate{color:var(--sch-winter);font-weight:700;white-space:nowrap}
 .festrow.favline{border-left:6px solid var(--gold);background:var(--yi-bg);border-radius:8px;padding:10px 8px;margin-top:6px}
 .festrow.favline .cd{color:var(--accent);font-weight:700}
+.festrow.favline.festline{background:var(--surface);border:1px solid var(--border);border-left:6px solid var(--accent)}
 .favrow .main b .favtitle{font-size:19px}
 .favrow .main{width:100%;text-align:left;padding:0}
 .favrow .main b{font-size:18px;display:block}
@@ -9669,10 +9670,19 @@ function backupCardHtml(){
 function notesFeedHtml(){
   var list=schedRemindList();
   if(!list.length)return "";
-  return '<section class="card schedremind" aria-label="記事與節日一覽">'+
-    '<h2 style="margin:0 0 8px">記事與節日（共 '+list.length+' 項）</h2>'+
-    '<p class="small dim" style="margin:0 0 8px">一列一件事，含節日／國定假日／寒暑假／重要日期／記事欄待辦，照日期先後排列，點一下跳到月曆那天。</p>'+
-    '<div class="remindlist">'+list.map(schedRemindCard).join("")+'</div></section>';
+  var rows=list.map(function(f){
+    var p=parseYmd(f.date);
+    var isPersonal=f.kind==="fav"||f.kind==="note";
+    var cls="festrow favline"+(isPersonal?"":" festline");
+    var mark=isPersonal?'<span class="favstar">★</span> ':'';
+    return '<div class="'+cls+'"><button type="button" class="main" data-action="pick" data-date="'+f.date+'" aria-label="看 '+esc(f.name)+' '+prettyDate(f.date)+' 詳情">'+
+      mark+'<b class="favtitle">'+esc(f.name)+'</b> '+
+      '<span class="favdate">'+p[0]+"/"+p[1]+"/"+p[2]+" 週"+WEEK[weekdayOf(f.date)]+'</span> '+
+      '<span class="cd">'+countdownText(f.date)+'</span></button></div>';
+  }).join("");
+  return '<section class="card" aria-label="記事與節日"><h2 style="margin:0 0 4px">記事與節日</h2>'+
+    noteToggle("toggle-home-fav-note",state.homeFavNoteOpen,"說明",'<p class="small dim" style="margin:8px 0 6px">照日期順序一列一列顯示：★ 金底是你的記事與重要日期，白底紅字是節日／國定假日／寒暑假；點任何一列就會跳到月曆那天看詳情與宜忌。</p>')+
+    rows+'</section>';
 }
 function notesTabHtml(){
   return notesFeedHtml()+notesHtml()+(state.favs.length?datedNotesHtml():"")+backupCardHtml();
