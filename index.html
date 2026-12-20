@@ -60,7 +60,7 @@ main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-ar
 .feedseg button{flex:1 1 0;min-width:0;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 10px;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
 .feedseg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .feedtag{display:inline-flex;align-items:center;font-size:13px;font-weight:800;line-height:1;padding:4px 9px;border-radius:999px;margin-right:6px;vertical-align:1px;letter-spacing:.03em;white-space:nowrap}
-.feedtag.note{background:#b5651d;color:#fff}
+.feedtag.note{background:#d7f0df;color:#1f5c37;border:1px solid #9fd4b2}
 .feedtag.fest{background:var(--accent);color:var(--on-accent)}
 .feedtag.school{background:#2f6f9f;color:#fff}
 /* 排班頁上方記事提醒：一列一件事停留顯示最近二天，不要把排班推太下面 */
@@ -10215,7 +10215,7 @@ function notesFeedHtml(){
     var isPersonal=f.kind==="fav"||f.kind==="note";
     var isSchool=f.kind==="school";
     var cls="festrow favline"+(isPersonal?"":isSchool?" schoolline":" festline");
-    var mark=isPersonal?'<span class="feedtag note">★ 記事</span>':isSchool?'<span class="feedtag school">寒暑假</span>':'<span class="feedtag fest">節日</span>';
+    var mark=isPersonal?'<span class="feedtag note">記事</span>':isSchool?'<span class="feedtag school">寒暑假</span>':'<span class="feedtag fest">節日</span>';
     var phTag=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
     var actAttr=isPersonal?('data-action="note-detail" data-date="'+f.date+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
     return '<div class="'+cls+'"><button type="button" class="main" '+actAttr+' aria-label="看 '+esc(f.name)+' '+prettyDate(f.date)+' 詳情">'+
