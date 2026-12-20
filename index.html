@@ -9751,6 +9751,20 @@ function getDraftPhotoArr(ctx){
 function photoBusyHintHtml(ctx){
   return photoBusyCount>0?'<p class="voicestatus">⏳ 正在處理照片（'+photoBusyCount+' 張），請稍候出現縮圖後再按儲存…</p>':'';
 }
+function autoSavePhotosForCtx(ctx,arr){
+  if(ctx==="sched"&&state.schedDay){
+    if(!state.sched.dayPhotos)state.sched.dayPhotos={};
+    if(arr.length)state.sched.dayPhotos[state.schedDay]=arr.slice();
+    else delete state.sched.dayPhotos[state.schedDay];
+    saveSched();
+    return "sched";
+  }
+  if(ctx==="note"&&state.editingNoteId){
+    var target=null;(state.notes||[]).forEach(function(n){if(n&&n.id===state.editingNoteId)target=n;});
+    if(target){target.photos=arr.slice();saveNotes();return "note";}
+  }
+  return "";
+}
 function addPhotoFilesToCtx(files,ctx){
   if(!files||!files.length)return;
   syncDraftBeforePhoto(ctx);
@@ -9763,22 +9777,24 @@ function addPhotoFilesToCtx(files,ctx){
   if(!list.length)return;
   photoBusyCount+=list.length;
   render();
-  var errs=0;
+  var errs=0,added=0;
   list.forEach(function(f){
     compressImageFile(f,function(err,dataUrl){
       if(!err&&dataUrl){
         var pid="p_"+Date.now()+"_"+Math.random().toString(36).slice(2,7);
         savePhotoToIDB(pid,dataUrl);
         arr.push(pid);
+        added++;
       }else{errs++;}
       photoBusyCount=Math.max(0,photoBusyCount-1);
-      if(errs&&photoBusyCount===0){
+      if(photoBusyCount===0){
+        var savedKind=added?autoSavePhotosForCtx(ctx,arr):"";
         var stTarget=ctx==="quick"?"voiceQuickInput":ctx==="sched"?"schedDayNote":"noteInput";
         render();
-        setVoiceStatus(stTarget,"⚠️ 有 "+errs+" 張照片無法讀取，請重拍或換一張試試。",true);
-        return;
+        if(errs)setVoiceStatus(stTarget,"⚠️ 有 "+errs+" 張照片無法讀取，請重拍或換一張試試。",true);
+        else if(savedKind==="sched")setVoiceStatus(stTarget,"✅ 照片已自動儲存到這天！",false);
+        else if(savedKind==="note")setVoiceStatus(stTarget,"✅ 照片已自動儲存到這則記事！",false);
       }
-      if(photoBusyCount===0)render();
     });
   });
 }
@@ -11191,7 +11207,7 @@ function schedDaySheetHtml(){
     '<h2>'+pp[0]+' 年 '+pp[1]+' 月 '+pp[2]+' 日（週'+WEEK[weekdayOf(date)]+'）</h2>'+
     (hol.length?'<p class="small" style="color:var(--accent);font-weight:700">這天是'+esc(hol.map(function(h){return h.name;}).join("、"))+'，上班要發二倍工資。</p>':'')+
     (isCompanyOff(date)?'<p class="small" style="color:var(--accent);font-weight:700">這天是工作室休假日，全員休。</p>':'')+
-    (fromCal?(noteBlock+schedFavManageHtml(date)+peopleBlock):(peopleBlock+schedFavManageHtml(date)+noteBlock))+
+    (fromCal?(noteBlock+peopleBlock):(peopleBlock+noteBlock))+
     '</div></div>';
 }
 function printSheetHtml(y,m,dim){
@@ -11596,6 +11612,7 @@ document.addEventListener("click",function(e){
     if(rarr){
       var idx=rarr.indexOf(val);
       if(idx>=0)rarr.splice(idx,1);
+      autoSavePhotosForCtx(rctx,rarr);
       if(!isPhotoReferenced(val))deletePhotoFromIDB(val);
     }
     render();
