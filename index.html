@@ -57,8 +57,12 @@ main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-ar
 .special .cd{display:block;font-size:18px;font-weight:700;color:var(--accent);margin-top:2px}
 .festmore{text-align:center;margin-top:8px}
 .feedseg{display:flex;gap:6px;margin:6px 0 8px}
-.feedseg button{flex:1;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 10px;font-size:16px;font-weight:700;cursor:pointer}
+.feedseg button{flex:1 1 0;min-width:0;border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 10px;font-size:16px;font-weight:700;cursor:pointer;white-space:nowrap}
 .feedseg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.feedtag{display:inline-flex;align-items:center;font-size:13px;font-weight:800;line-height:1;padding:4px 9px;border-radius:999px;margin-right:6px;vertical-align:1px;letter-spacing:.03em;white-space:nowrap}
+.feedtag.note{background:#b5651d;color:#fff}
+.feedtag.fest{background:#2c7a4b;color:#fff}
+.feedtag.school{background:#2f6f9f;color:#fff}
 /* 排班頁上方記事提醒：一列一件事停留顯示最近二天，不要把排班推太下面 */
 .schedremind .remindhead{margin:0 0 4px}
 .schedremind .remindhead b{font-size:17px;color:var(--accent)}
@@ -214,7 +218,10 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .favdate{color:var(--sch-winter);font-weight:700;white-space:nowrap}
 .festrow.favline{border-left:6px solid var(--gold);background:var(--yi-bg);border-radius:8px;padding:10px 8px;margin-top:6px}
 .festrow.favline .cd{color:var(--accent);font-weight:700}
-.festrow.favline.festline{background:var(--surface);border:1px solid var(--border);border-left:6px solid var(--accent)}
+.festrow.favline.festline{background:var(--surface);border:1px solid #cce3d5;border-left:6px solid #2c7a4b}
+.festrow.favline.festline .favtitle{color:#1f5c37}
+.festrow.favline.schoolline{background:var(--surface);border:1px solid #c7dceb;border-left:6px solid #2f6f9f}
+.festrow.favline.schoolline .favtitle{color:#1d4e6e}
 .favrow .main b .favtitle{font-size:19px}
 .favrow .main{width:100%;text-align:left;padding:0}
 .favrow .main b{font-size:18px;display:block}
@@ -10205,8 +10212,9 @@ function notesFeedHtml(){
   var rows=shownList.map(function(f){
     var p=parseYmd(f.date);
     var isPersonal=f.kind==="fav"||f.kind==="note";
-    var cls="festrow favline"+(isPersonal?"":" festline");
-    var mark=isPersonal?'<span class="favstar">★</span> ':'';
+    var isSchool=f.kind==="school";
+    var cls="festrow favline"+(isPersonal?"":isSchool?" schoolline":" festline");
+    var mark=isPersonal?'<span class="feedtag note">★ 記事</span>':isSchool?'<span class="feedtag school">寒暑假</span>':'<span class="feedtag fest">節日</span>';
     var phTag=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
     var actAttr=isPersonal?('data-action="note-detail" data-date="'+f.date+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
     return '<div class="'+cls+'"><button type="button" class="main" '+actAttr+' aria-label="看 '+esc(f.name)+' '+prettyDate(f.date)+' 詳情">'+
