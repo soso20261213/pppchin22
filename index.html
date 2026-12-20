@@ -490,6 +490,12 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-bar{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#f59e0b,#ef4444)}
 .wx-imgbox{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:8px;text-align:center}
 .wx-imgbox img{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+.wx-tilemap{position:relative;width:100%;max-width:480px;aspect-ratio:1/1;margin:8px auto 0;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#cfe3f5}
+.wx-tilegrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%}
+.wx-tilegrid.ov{position:absolute;inset:0;pointer-events:none;opacity:.75}
+.wx-tilegrid img{width:100%;height:100%;display:block;object-fit:cover;max-width:none;margin:0}
+.wx-pin{position:absolute;width:14px;height:14px;border-radius:999px;background:#e03131;border:2.5px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+.wx-tilecap{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;z-index:6}
 .wx-subhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .wx-subhead h2,.wx-subhead h3{margin:0}
 </style>
@@ -11649,7 +11655,33 @@ var WX_EXTRA=[
 var WX_FAV_KEY="tw-jp-kr-weather-favs-v1";
 function wxLoadFavs(){try{var v=JSON.parse(localStorage.getItem(WX_FAV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
 function wxSaveFavs(){try{localStorage.setItem(WX_FAV_KEY,JSON.stringify(wxState.favs));}catch(e){}}
-var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now()};
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",jpMode:"radar",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now(),rvHost:"",rvPath:"",rvTime:0,rvLoading:false};
+function wxLoadRv(){
+  if(wxState.rvLoading)return;
+  wxState.rvLoading=true;
+  fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){return r.ok?r.json():null;}).then(function(j){
+    var p=(j&&j.radar&&j.radar.past)||[];var last=p[p.length-1];
+    if(last){wxState.rvHost=j.host||"https://tilecache.rainviewer.com";wxState.rvPath=last.path;wxState.rvTime=last.time;}
+    wxState.rvLoading=false;if(state.tab==="weather")render();
+  }).catch(function(){wxState.rvLoading=false;});
+}
+function wxTileGridHtml(loc,mode){
+  if(!wxState.rvPath&&!wxState.rvLoading)setTimeout(wxLoadRv,0);
+  var z=5,n=Math.pow(2,z),latR=loc.lat*Math.PI/180;
+  var fx=(loc.lon+180)/360*n;
+  var fy=(1-Math.log(Math.tan(latR)+1/Math.cos(latR))/Math.PI)/2*n;
+  var cx=Math.floor(fx),cy=Math.floor(fy);
+  var px=((fx-(cx-1))/3*100).toFixed(2),py=((fy-(cy-1))/3*100).toFixed(2);
+  var base="",ov="",scheme=mode==="rain"?4:2;
+  for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){
+    var tx=(cx+dx+n)%n,ty=cy+dy;
+    base+='<img src="https://tile.openstreetmap.org/'+z+'/'+tx+'/'+ty+'.png" alt="">';
+    if(wxState.rvPath)ov+='<img src="'+wxState.rvHost+wxState.rvPath+'/256/'+z+'/'+tx+'/'+ty+'/'+scheme+'/1_1.png" alt="">';
+  }
+  var tLbl=wxState.rvTime?("實測 "+new Intl.DateTimeFormat("zh-TW",{timeZone:loc.tz||"Asia/Tokyo",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(wxState.rvTime*1000))):"載入雷達中…";
+  return '<div class="wx-tilemap"><div class="wx-tilegrid">'+base+'</div>'+(ov?'<div class="wx-tilegrid ov">'+ov+'</div>':'')+
+    '<div class="wx-pin" style="left:'+px+'%;top:'+py+'%"></div><div class="wx-tilecap">'+esc(loc.name)+"・"+tLbl+'</div></div>';
+}
 var wxSearchTimer=null;
 function wxWmo(code,isDay){
   if(code===0)return{t:isDay?"晴朗":"晴夜",e:isDay?"☀️":"🌙"};
@@ -11767,7 +11799,10 @@ function weatherTabHtml(){
     html+='<div class="wx-imgbox"><img src="'+imgUrl+'?t='+wxState.bust+'" alt="中央氣象署雷達與雨量圖"></div>';
     html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="radar-refresh">↻ 重新整理圖資</button><a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent)">↗ 看氣象署動畫</a></div>';
   }else{
-    html+='</div><p class="small dim" style="margin:0">中央氣象署圖資涵蓋台灣附近；想看日韓動態雷達，可點下方開啟全圖模式：</p><p style="margin:8px 0 0"><a href="https://soso20261213.github.io/weather-app/" target="_blank" rel="noopener" style="font-weight:700;color:var(--accent)">↗ 開啟日韓動態雷達圖</a></p>';
+    var rUrl="https://soso20261213.github.io/weather-app/?view=radar&country="+encodeURIComponent(wxState.country)+"&loc="+encodeURIComponent(loc.id)+"&lat="+encodeURIComponent(loc.lat)+"&lon="+encodeURIComponent(loc.lon)+"&name="+encodeURIComponent(loc.name)+"&fullName="+encodeURIComponent(loc.fullName||loc.name)+"&tz="+encodeURIComponent(loc.tz||"");
+    html+='<div class="wx-seg"><button type="button" class="'+(wxState.jpMode==="radar"?"on":"")+'" data-wx="jpmode" data-wx-val="radar">雷達回波</button><button type="button" class="'+(wxState.jpMode==="rain"?"on":"")+'" data-wx="jpmode" data-wx-val="rain">雨區圖</button></div></div>';
+    html+=wxTileGridHtml(loc,wxState.jpMode);
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a href="'+rUrl+'" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent)">↗ 看動態播放</a></div>';
   }
   html+='</section>';
   return html;
@@ -11782,6 +11817,8 @@ document.addEventListener("click",function(e){
   else if(act==="toggle-fav"){var i=wxState.favs.findIndex(function(x){return x.id===wxState.loc.id;});if(i>=0)wxState.favs.splice(i,1);else wxState.favs.unshift(wxState.loc);wxSaveFavs();render();}
   else if(act==="days"){wxState.days=parseInt(val,10)||7;render();}
   else if(act==="radar"){wxState.radarTab=val;wxState.bust=Date.now();render();}
+  else if(act==="jpmode"){wxState.jpMode=val;render();}
+  else if(act==="rv-refresh"){wxState.rvPath="";wxLoadRv();render();}
   else if(act==="radar-refresh"){wxState.bust=Date.now();render();}
   else if(act==="refresh"){wxState.bust=Date.now();wxLoadWeather(true);}
 });
