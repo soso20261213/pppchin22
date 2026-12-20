@@ -458,46 +458,62 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 /* 2026-12-17 使用者：「尺吋可以直接長條,不要以字數去論」：大標題金標直接整寬長條，不依字數縮短（有展開鈕時長條填滿到按鈕前） */
 .bigtitle{background:#f7ead0;border-left:7px solid var(--gold);border-radius:8px;padding:7px 12px;line-height:1.35;display:block;width:100%;flex:1 1 auto;box-sizing:border-box}
 @media (prefers-color-scheme:dark){.remedy-box{background:#1d3a24;border-color:#8fd694}.remedy-box b{color:#8fd694}.bigtitle{background:#3a2f14}}
-/* 原生天氣分頁（沿用站內暖色卡片設計，不用 iframe） */
-.wx-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
-.wx-tab{border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 8px;font-size:16px;font-weight:700;cursor:pointer}
-.wx-tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* 原生天氣分頁：深靛藍玻璃擬態風格（與使用者參考圖一致，不用暖色原版） */
+.wx-shell{background:linear-gradient(180deg,#1b1c3e 0%,#12132c 52%,#0c0d1f 100%);color:#f4f6fb;border-radius:24px;padding:14px;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 36px rgba(0,0,0,.32);margin:4px 0 12px}
+.wx-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:20px;padding:14px;margin-top:12px;backdrop-filter:blur(12px)}
+.wx-tabs{display:inline-flex;gap:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:4px;margin:0}
+.wx-tab{border:0;background:transparent;color:rgba(244,246,251,.78);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wx-tab.on{background:#fff;color:#141530}
+.wx-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .wx-search{position:relative;margin-bottom:10px}
-.wx-search input{width:100%;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--input-bg,var(--surface));color:var(--text);box-sizing:border-box}
-.wx-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:220px;overflow-y:auto}
-.wx-drop button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:15px;text-align:left;cursor:pointer}
+.wx-search input{width:100%;font-size:15px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#f4f6fb;box-sizing:border-box;outline:none}
+.wx-search input::placeholder{color:rgba(244,246,251,.55)}
+.wx-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:#161733;border:1px solid rgba(255,255,255,.16);border-radius:14px;box-shadow:0 12px 28px rgba(0,0,0,.45);max-height:220px;overflow-y:auto}
+.wx-drop button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:#f4f6fb;font-size:14px;text-align:left;cursor:pointer}
 .wx-drop button:last-child{border-bottom:0}
-.wx-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.wx-pill{border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700;cursor:pointer}
-.wx-pill.on{background:#d7f0df;border-color:#74b98d;color:#1f5c37}
-.wx-pill.fav{background:var(--yi-bg);border-color:var(--gold)}
-.wx-hero{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px}
-.wx-temp{font-size:48px;font-weight:900;line-height:1;color:var(--accent)}
-.wx-cond{text-align:right}
-.wx-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-@media(min-width:600px){.wx-metrics{grid-template-columns:repeat(4,1fr)}}
-.wx-metric{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
-.wx-metric .k{font-size:13px;color:var(--dim)}
-.wx-metric .v{font-size:18px;font-weight:800;margin-top:2px}
+.wx-pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;margin-bottom:6px;scrollbar-width:none}
+.wx-pills::-webkit-scrollbar{display:none}
+.wx-pill{flex:0 0 auto;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4f6fb;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wx-pill.on{background:#fff;border-color:#fff;color:#141530}
+.wx-pill.fav{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.5);color:#fde68a}
+.wx-hero-wrap{text-align:center;padding:16px 8px 6px}
+.wx-loc-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;color:#e2e8f0}
+.wx-loc-name{margin:10px 0 4px;font-size:32px;font-weight:800;letter-spacing:.02em;color:#fff}
+.wx-loc-time{margin:0;font-size:13px;color:rgba(244,246,251,.68)}
+.wx-hero{display:flex;justify-content:center;align-items:center;gap:18px;margin:18px 0 12px}
+.wx-temp{font-size:64px;font-weight:300;line-height:1;color:#fff;letter-spacing:-.03em}
+.wx-temp sup{font-size:24px;font-weight:600;vertical-align:top;margin-left:2px}
+.wx-cond{text-align:center}
+.wx-hilo{font-size:14px;color:rgba(244,246,251,.82);margin:6px 0 14px}
+.wx-hilo span{margin:0 8px;color:rgba(255,255,255,.25)}
+.wx-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+@media(min-width:640px){.wx-metrics{grid-template-columns:repeat(4,1fr)}}
+.wx-metric{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px}
+.wx-mic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.wx-metric .k{font-size:12px;color:rgba(244,246,251,.65)}
+.wx-metric .v{font-size:19px;font-weight:800;color:#fff;margin-top:2px}
 .wx-hourly{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.wx-hr{flex:0 0 64px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 4px;font-size:14px}
-.wx-seg{display:inline-flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:3px}
-.wx-seg button{border:0;background:transparent;color:var(--dim);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:700;cursor:pointer}
-.wx-seg button.on{background:var(--accent);color:var(--on-accent)}
-.wx-dayrow{display:grid;grid-template-columns:86px 32px 46px 1fr 70px;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-top:5px;font-size:14px}
-.wx-dayrow.ext{background:var(--yi-bg);border-style:dashed;border-color:var(--gold)}
-.wx-barwrap{height:7px;border-radius:999px;background:rgba(128,128,128,.2);position:relative;overflow:hidden}
-.wx-bar{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#f59e0b,#ef4444)}
-.wx-imgbox{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:8px;text-align:center}
+.wx-hr{flex:0 0 64px;text-align:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:9px 4px;font-size:13px;color:#f4f6fb}
+.wx-hr .dim{color:rgba(244,246,251,.65)}
+.wx-seg{display:inline-flex;gap:3px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.wx-seg button{border:0;background:transparent;color:rgba(244,246,251,.72);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700;cursor:pointer}
+.wx-seg button.on{background:#fff;color:#141530}
+.wx-dayrow{display:grid;grid-template-columns:86px 32px 46px 1fr 70px;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-top:6px;font-size:14px;color:#f4f6fb}
+.wx-dayrow.ext{background:rgba(251,191,36,.1);border-style:dashed;border-color:rgba(251,191,36,.4)}
+.wx-barwrap{height:7px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.wx-bar{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#fbbf24,#f97316)}
+.wx-imgbox{background:#fff;border:1px solid rgba(255,255,255,.18);border-radius:14px;overflow:hidden;margin-top:8px;text-align:center}
 .wx-imgbox img{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
-.wx-tilemap{position:relative;width:100%;max-width:480px;aspect-ratio:1/1;margin:8px auto 0;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#cfe3f5}
+.wx-tilemap{position:relative;width:100%;max-width:480px;aspect-ratio:1/1;margin:8px auto 0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.18);background:#1b2440}
 .wx-tilegrid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:100%;height:100%}
 .wx-tilegrid.ov{position:absolute;inset:0;pointer-events:none;opacity:.75}
 .wx-tilegrid img{width:100%;height:100%;display:block;object-fit:cover;max-width:none;margin:0}
-.wx-pin{position:absolute;width:14px;height:14px;border-radius:999px;background:#e03131;border:2.5px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none;z-index:5}
-.wx-tilecap{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 6px;border-radius:6px;z-index:6}
+.wx-pin{position:absolute;width:14px;height:14px;border-radius:999px;background:#f97316;border:2.5px solid #fff;box-shadow:0 0 8px rgba(0,0,0,.55);transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+.wx-tilecap{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:2px 7px;border-radius:6px;z-index:6}
 .wx-subhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-.wx-subhead h2,.wx-subhead h3{margin:0}
+.wx-subhead h2,.wx-subhead h3{margin:0;color:#fff;font-size:17px}
+.wx-shell .dim,.wx-shell .small.dim{color:rgba(244,246,251,.65)}
+.wx-link{font-size:13px;font-weight:700;color:#7dd3fc;text-decoration:none}
 </style>
 </head>
 <body>
@@ -11754,57 +11770,57 @@ function wxLoadWeather(force){
 function weatherTabHtml(){
   if(wxState.loadedId!==wxState.loc.id&&!wxState.loading)setTimeout(function(){wxLoadWeather(false);},0);
   var loc=wxState.loc,d=wxState.data,isFav=wxState.favs.some(function(f){return f.id===loc.id;});
-  var html='<section class="card" aria-label="台日韓即時天氣">';
-  html+='<div class="wx-subhead"><h2>🌤️ 台日韓即時天氣</h2><button type="button" class="wx-pill" data-wx="refresh">↻ 更新</button></div>';
-  html+='<div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div>';
-  html+='<div class="wx-search"><input type="text" id="wxSearchInput" value="'+esc(wxState.query)+'" placeholder="搜尋台日韓鄉鎮市區（例：礁溪、京都、釜山）" autocomplete="off">';
+  var html='<div class="wx-shell" aria-label="台日韓即時天氣">';
+  html+='<div class="wx-topbar"><div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><button type="button" class="wx-pill" data-wx="refresh" style="padding:6px 11px">↻</button></div>';
+  html+='<div class="wx-search"><input type="text" id="wxSearchInput" value="'+esc(wxState.query)+'" placeholder="🔍 搜尋台日韓鄉鎮市區（例：礁溪、京都、釜山）" autocomplete="off">';
   if(wxState.query.trim()){
     html+='<div class="wx-drop">'+(wxState.searching?'<button type="button" disabled>搜尋中…</button>':wxState.hits.length?wxState.hits.map(function(h,i){return '<button type="button" data-wx="pick-hit" data-wx-val="'+i+'"><span>'+esc(h.fullName)+'</span><span class="small dim">'+h.country+'</span></button>';}).join(""):'<button type="button" disabled>找不到相符地點</button>')+'</div>';
   }
   html+='</div>';
   html+='<div class="wx-pills">'+(WX_PRESETS[wxState.country]||[]).map(function(p){return '<button type="button" class="wx-pill'+(loc.id===p.id?" on":"")+'" data-wx="loc" data-wx-val="'+p.id+'">'+esc(p.name)+'</button>';}).join("")+'</div>';
   if(wxState.favs.length){
-    html+='<div class="small dim" style="margin-bottom:4px">我的最愛</div><div class="wx-pills">'+wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("")+'</div>';
+    html+='<div class="wx-pills">'+wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("")+'</div>';
   }
-  html+='</section>';
-  html+='<section class="card"><div class="wx-subhead"><div><h2 style="margin:0">'+esc(loc.fullName||loc.name)+'</h2><p class="small dim" style="margin:2px 0 0">當地時間：'+esc(wxFmtTime(d?d.tz:loc.tz))+'</p></div>'+
-    '<button type="button" class="wx-pill'+(isFav?" fav":"")+'" data-wx="toggle-fav">'+(isFav?"★ 已收藏":"☆ 收藏")+'</button></div>';
-  if(wxState.loading&&!d)html+='<p class="dim">正在讀取即時氣象資料…</p>';
-  else if(wxState.err)html+='<p style="color:var(--accent)">'+esc(wxState.err)+'</p>';
+  html+='<div class="wx-hero-wrap"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span class="wx-loc-badge">'+esc(loc.country+" "+loc.fullName)+'</span><button type="button" data-wx="toggle-fav" aria-label="收藏" style="border:0;background:transparent;font-size:20px;cursor:pointer;color:'+(isFav?"#facc15":"rgba(255,255,255,.45)")+'">'+(isFav?"★":"☆")+'</button></div>';
+  html+='<h2 class="wx-loc-name">'+esc(loc.name)+'</h2><p class="wx-loc-time">當地時間 '+esc(wxFmtTime(d?d.tz:loc.tz))+'</p>';
+  if(wxState.loading&&!d)html+='<p class="dim" style="padding:20px 0">正在讀取即時氣象資料…</p>';
+  else if(wxState.err)html+='<p style="color:#fda4af">'+esc(wxState.err)+'</p>';
   else if(d){
     var m=wxWmo(d.cur.code,d.cur.isDay);
-    html+='<div class="wx-hero"><div class="wx-temp">'+d.cur.temp+'°</div><div class="wx-cond"><div style="font-size:38px;line-height:1">'+m.e+'</div><div style="font-size:18px;font-weight:700">'+m.t+'</div><div class="small dim">體感 '+d.cur.feels+'°C</div></div></div>';
+    var td=d.daily[0]||{tmax:d.cur.temp,tmin:d.cur.temp};
+    html+='<div class="wx-hero"><div style="font-size:58px;line-height:1">'+m.e+'</div><div><div class="wx-temp">'+d.cur.temp+'<sup>°C</sup></div><div style="font-size:18px;font-weight:700;margin-top:4px">'+m.t+'</div></div></div>';
+    html+='<p class="wx-hilo">最高 '+td.tmax+'°<span>|</span>最低 '+td.tmin+'°<span>|</span>體感 '+d.cur.feels+'°</p>';
+    html+='</div>';
     html+='<div class="wx-metrics">'+
-      '<div class="wx-metric"><div class="k">濕度</div><div class="v">'+d.cur.hum+'%</div></div>'+
-      '<div class="wx-metric"><div class="k">風速</div><div class="v">'+d.cur.wind+' km/h</div></div>'+
-      '<div class="wx-metric"><div class="k">降雨機率</div><div class="v">'+d.cur.prob+'%</div></div>'+
-      '<div class="wx-metric"><div class="k">紫外線</div><div class="v">'+d.cur.uv+'</div></div></div>';
-  }
-  html+='</section>';
+      '<div class="wx-metric"><div class="wx-mic">🌡️</div><div><div class="k">體感溫度</div><div class="v">'+d.cur.feels+'°C</div></div></div>'+
+      '<div class="wx-metric"><div class="wx-mic">💧</div><div><div class="k">相對濕度</div><div class="v">'+d.cur.hum+'%</div></div></div>'+
+      '<div class="wx-metric"><div class="wx-mic">💨</div><div><div class="k">風速</div><div class="v">'+d.cur.wind+' km/h</div></div></div>'+
+      '<div class="wx-metric"><div class="wx-mic">🌧️</div><div><div class="k">降雨機率</div><div class="v">'+d.cur.prob+'%</div></div></div></div>';
+  }else{html+='</div>';}
   if(d){
-    html+='<section class="card"><h3 style="margin:0 0 8px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay);return '<div class="wx-hr"><div class="small dim">'+h.hour+'</div><div style="font-size:20px">'+hm.e+'</div><div style="font-weight:800">'+h.temp+'°</div><div style="font-size:12px;color:#2f6f9f;font-weight:700">💧'+h.prob+'%</div></div>';}).join("")+'</div></section>';
+    html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay);return '<div class="wx-hr"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+hm.e+'</div><div style="font-weight:800">'+h.temp+'°</div><div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div></div>';}).join("")+'</div></section>';
     var vis=d.daily.slice(0,wxState.days);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
-    html+='<section class="card"><div class="wx-subhead"><h3>多日預報</h3><div class="wx-seg">'+[7,14,21].map(function(n){return '<button type="button" class="'+(wxState.days===n?"on":"")+'" data-wx="days" data-wx-val="'+n+'">'+n+' 天</button>';}).join("")+'</div></div>';
+    html+='<section class="wx-card"><div class="wx-subhead"><h3>多日預報</h3><div class="wx-seg">'+[7,14,21].map(function(n){return '<button type="button" class="'+(wxState.days===n?"on":"")+'" data-wx="days" data-wx-val="'+n+'">'+n+' 天</button>';}).join("")+'</div></div>';
     html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),lp=(x.tmin-mn)/(mx-mn)*100,wp=Math.max(10,(x.tmax-x.tmin)/(mx-mn)*100);
-      return '<div class="wx-dayrow'+(x.ext?" ext":"")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b>'+(x.ext?'<div style="font-size:11px;color:var(--gold);font-weight:700">延伸趨勢</div>':"")+'</div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:#2f6f9f;font-weight:700">💧'+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
+      return '<div class="wx-dayrow'+(x.ext?" ext":"")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b>'+(x.ext?'<div style="font-size:11px;color:#fde047;font-weight:700">延伸趨勢</div>':"")+'</div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
     }).join("");
     if(wxState.days===21)html+='<p class="small dim" style="margin:8px 0 0">※ 第 1–16 天採 Open-Meteo 標準預報；第 17–21 天採 '+(d.extSrc==="Seasonal"?"Seasonal 季節趨勢預報":d.extSrc==="Ensemble"?"Ensemble 系集預報":"延伸趨勢推估")+'（虛線標示）。</p>';
     html+='</section>';
   }
-  html+='<section class="card"><div class="wx-subhead"><h3>雷達回波與雨量圖</h3>';
+  html+='<section class="wx-card"><div class="wx-subhead"><h3>雷達回波與雨量圖</h3>';
   if(wxState.country==="TW"){
     html+='<div class="wx-seg"><button type="button" class="'+(wxState.radarTab==="tw"?"on":"")+'" data-wx="radar" data-wx-val="tw">臺灣鄰近</button><button type="button" class="'+(wxState.radarTab==="wide"?"on":"")+'" data-wx="radar" data-wx-val="wide">大範圍</button><button type="button" class="'+(wxState.radarTab==="rain"?"on":"")+'" data-wx="radar" data-wx-val="rain">累積雨量</button></div></div>';
     var imgUrl=wxState.radarTab==="wide"?"https://www.cwa.gov.tw/Data/radar/CV1_3600.png":wxState.radarTab==="rain"?"https://www.cwa.gov.tw/Data/rainfall/QZJ.jpg":"https://www.cwa.gov.tw/Data/radar/CV1_TW_3600.png";
     html+='<div class="wx-imgbox"><img src="'+imgUrl+'?t='+wxState.bust+'" alt="中央氣象署雷達與雨量圖"></div>';
-    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="radar-refresh">↻ 重新整理圖資</button><a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent)">↗ 看氣象署動畫</a></div>';
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="radar-refresh">↻ 重新整理圖資</button><a class="wx-link" href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">↗ 看氣象署動畫</a></div>';
   }else{
     var rUrl="https://soso20261213.github.io/weather-app/?view=radar&country="+encodeURIComponent(wxState.country)+"&loc="+encodeURIComponent(loc.id)+"&lat="+encodeURIComponent(loc.lat)+"&lon="+encodeURIComponent(loc.lon)+"&name="+encodeURIComponent(loc.name)+"&fullName="+encodeURIComponent(loc.fullName||loc.name)+"&tz="+encodeURIComponent(loc.tz||"");
     html+='<div class="wx-seg"><button type="button" class="'+(wxState.jpMode==="radar"?"on":"")+'" data-wx="jpmode" data-wx-val="radar">雷達回波</button><button type="button" class="'+(wxState.jpMode==="rain"?"on":"")+'" data-wx="jpmode" data-wx-val="rain">雨區圖</button></div></div>';
     html+=wxTileGridHtml(loc,wxState.jpMode);
-    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a href="'+rUrl+'" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent)">↗ 看動態播放</a></div>';
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="rv-refresh">↻ 重新整理圖資</button><a class="wx-link" href="'+rUrl+'" target="_blank" rel="noopener">↗ 看動態播放</a></div>';
   }
-  html+='</section>';
+  html+='</section></div>';
   return html;
 }
 document.addEventListener("click",function(e){
