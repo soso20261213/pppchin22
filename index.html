@@ -9863,7 +9863,7 @@ function noteDetailSheetHtml(){
       '<p style="margin:6px 0;font-size:19px;line-height:1.7;word-break:break-word">'+esc(found.text).replace(/\n/g,"<br>")+'</p>'+
       (nph.length?'<label style="margin-top:12px">📎 附件照片（'+nph.length+' 張，點圖放大）</label>'+photoThumbsHtml(nph,"",true):'')+
       '<div class="btns">'+
-      '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯／加照片</button>'+
+      '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯</button>'+
       '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
   }
   var date=d.date;if(!date)return "";
@@ -9879,7 +9879,7 @@ function noteDetailSheetHtml(){
     (!title&&!body&&dph.length?'<p style="margin:6px 0;font-size:18px">📷 照片記事</p>':'')+
     (dph.length?'<label style="margin-top:12px">📎 附件照片（'+dph.length+' 張，點圖放大）</label>'+photoThumbsHtml(dph,"",true):'<p class="small dim" style="margin:10px 0 0">目前沒有附件照片，可按下方「編輯／加照片」補上。</p>')+
     '<div class="btns">'+
-    '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯／加照片</button>'+
+    '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯</button>'+
     '<button type="button" class="ghost" data-action="note-detail-pick" data-date="'+date+'">📅 看這天</button>'+
     '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
 }
@@ -11617,7 +11617,10 @@ document.addEventListener("click",function(e){
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
   if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
   if(voiceRec)stopVoiceInput();
-  if(a==="note-detail"){state.noteDetail={date:date||"",noteId:val||""};render();return;}
+  if(a==="note-detail"){
+    if(!val&&date){state.noteDetail=null;state.schedDay=date;state.schedNoteDraft=null;state.schedPhotoDraft=null;render();return;}
+    state.noteDetail={date:date||"",noteId:val||""};render();return;
+  }
   if(a==="notes-feed-mode"){state.notesFeedMode=val==="notes"?"notes":"all";try{localStorage.setItem("wanwan-notes-feed-mode",state.notesFeedMode);}catch(e2){}render();return;}
   if(a==="toggle-notes-feed"){state.notesFeedOpen=!state.notesFeedOpen;render();return;}
   if(a==="note-detail-close"){state.noteDetail=null;render();return;}
