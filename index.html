@@ -12085,8 +12085,8 @@ function wxLoadWeather(force){
   if(state.tab==="weather")render();
   var url="https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,snowfall,weather_code,wind_speed_10m"+
-    "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day,snowfall"+
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max"+
+    "&hourly=temperature_2m,precipitation_probability,weather_code,is_day,snowfall"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max"+
     "&forecast_days=10&timezone="+encodeURIComponent(loc.tz||"auto");
   fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得氣象資料");return r.json();}).then(function(d){
     var tz=d.timezone||loc.tz||"Asia/Taipei",ct=(d.current&&d.current.time)||"";
@@ -12094,7 +12094,7 @@ function wxLoadWeather(force){
     var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0};});
     var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){return{date:dt,tmax:Math.round(d.daily.temperature_2m_max[i]||0),tmin:Math.round(d.daily.temperature_2m_min[i]||0),prob:d.daily.precipitation_probability_max[i]||0,code:d.daily.weather_code[i]||0,ext:false};});
     if(wxState.loadedId!==loc.id)return;
-    wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,daily:daily,extSrc:""};
+    wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,daily:daily,extSrc:""};
     wxState.loading=false;if(state.tab==="weather")render();
   }).catch(function(e){wxState.loading=false;wxState.err=(e&&e.message)||"載入失敗，請稍後再試。";if(state.tab==="weather")render();});
 }
