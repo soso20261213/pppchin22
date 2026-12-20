@@ -11942,10 +11942,13 @@ function wxProbIcon(code,temp){
   if(temp!=null&&temp<=0&&((code>=51&&code<=67)||(code>=80&&code<=82)))return "❄️";
   return "💧";
 }
-function wxSceneKey(code,isDay){
+function wxSceneKey(code,isDay,opts){
+  opts=opts||{};
   if(code>=95)return "storm";
-  if(wxIsSnow(code))return "snow";
-  if((code>=51&&code<=67)||(code>=80&&code<=82))return "rain";
+  if(wxIsSnow(code)||opts.snow>0)return "snow";
+  var isPrecip=(code>=51&&code<=67)||(code>=80&&code<=82);
+  if(isPrecip&&((opts.temp!=null&&opts.temp<=0)||(opts.isJpKr&&opts.temp!=null&&opts.temp<=1&&opts.prob>=50)))return "snow";
+  if(isPrecip)return "rain";
   if(code===45||code===48)return "fog";
   if(code===2||code===3)return isDay?"cloudy":"night";
   if(code===0||code===1)return isDay?"sunny":"night";
@@ -12078,7 +12081,7 @@ function wxLoadWeather(force){
   wxState.loading=true;wxState.err="";wxState.loadedId=loc.id;
   if(state.tab==="weather")render();
   var url="https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+
-    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"+
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,snowfall,weather_code,wind_speed_10m"+
     "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day,snowfall"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max"+
     "&forecast_days=16&timezone="+encodeURIComponent(loc.tz||"auto");
@@ -12091,7 +12094,7 @@ function wxLoadWeather(force){
     var fb={max:Math.round(wxAvg(tail.map(function(x){return x.tmax;}))||20),min:Math.round(wxAvg(tail.map(function(x){return x.tmin;}))||15),prob:Math.round(wxAvg(tail.map(function(x){return x.prob;}))||30)};
     return wxFetchExtended(loc.lat,loc.lon,tz,wxAddDays(last.date,1),wxAddDays(last.date,5),fb).then(function(ext){
       if(wxState.loadedId!==loc.id)return;
-      wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day},hourly:hourly,daily:daily.concat(ext),extSrc:(ext[0]&&ext[0].src)||"Seasonal"};
+      wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,daily:daily.concat(ext),extSrc:(ext[0]&&ext[0].src)||"Seasonal"};
       wxState.loading=false;if(state.tab==="weather")render();
     });
   }).catch(function(e){wxState.loading=false;wxState.err=(e&&e.message)||"載入失敗，請稍後再試。";if(state.tab==="weather")render();});
@@ -12112,8 +12115,9 @@ function weatherTabHtml(){
   if(wxState.favs.length){
     html+='<div class="wx-pills">'+wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("")+'</div>';
   }
-  var heroScene=d?wxSceneKey(d.cur.code,d.cur.isDay):"";
-  var curSnow=d&&(wxIsSnow(d.cur.code)||(d.cur.temp<=0&&((d.cur.code>=51&&d.cur.code<=67)||(d.cur.code>=80&&d.cur.code<=82))));
+  var isJpKr=(wxState.country==="JP"||wxState.country==="KR");
+  var heroScene=d?wxSceneKey(d.cur.code,d.cur.isDay,{temp:d.cur.temp,prob:d.cur.prob,snow:d.cur.snow,isJpKr:isJpKr}):"";
+  var curSnow=d&&(heroScene==="snow");
   html+='<div class="wx-hero-wrap'+(heroScene?' wx-scene-'+heroScene:'')+'">'+(heroScene?wxSceneHtml(heroScene):'')+'<div class="wx-hero-inner"><div style="display:flex;align-items:center;justify-content:center;gap:8px"><span class="wx-loc-badge">'+esc(loc.country+" "+loc.fullName)+'</span><button type="button" data-wx="toggle-fav" aria-label="收藏" style="border:0;background:transparent;font-size:20px;cursor:pointer;color:'+(isFav?"#facc15":"rgba(255,255,255,.55)")+'">'+(isFav?"★":"☆")+'</button></div>';
   html+='<h2 class="wx-loc-name">'+esc(loc.name)+'</h2><p class="wx-loc-time">當地時間 '+esc(wxFmtTime(d?d.tz:loc.tz))+'</p>';
   if(wxState.loading&&!d)html+='<p class="dim" style="padding:20px 0">正在讀取即時氣象資料…</p></div></div>';
@@ -12134,7 +12138,6 @@ function weatherTabHtml(){
     var alerts=wxSevereAlerts(d);
     html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 惡劣天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
       (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'<div class="wx-alert ok">✅ 目前無明顯惡劣天氣訊號（強風／雷雨／降雪／豪雨／極端氣溫）</div>')+'</div></section>';
-    var isJpKr=(wxState.country==="JP"||wxState.country==="KR");
     html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div></section>';
     var vis=d.daily.slice(0,wxState.days);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
