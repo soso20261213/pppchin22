@@ -9435,6 +9435,8 @@ function dayDetail(date){
   var isFav=!!favDates()[date];
   var sch=schoolBreak(date);
   var badges="";
+  if(info.book)badges+='<span class="badge fest">崇星堂黃正版校正</span>';
+  if(info.zhushiBuyi)badges+='<span class="badge makeup">諸事不宜</span>';
   info.holidays.forEach(function(h){badges+='<span class="badge '+(h.makeup?"makeup":"hol")+'">'+esc(holidayLabel(h))+'</span>';});
   info.festivals.forEach(function(f){badges+='<span class="badge fest">'+esc(f)+'</span>';});
   if(sch)badges+='<span class="badge makeup">國中小'+esc(sch)+'</span>';
@@ -9456,6 +9458,7 @@ function dayDetail(date){
   var dNote=dayNoteOf(date);
   return '<section class="card" aria-label="日子詳情"><div class="detail-head"><div>'+
     '<h2>'+prettyDate(date)+'</h2><div class="lunar">'+esc(info.lunarText)+'</div>'+
+    '<div class="dim">干支 '+esc(info.ganZhi)+'・建除'+esc(info.zhiXing)+'</div>'+
     (info.jieQi?'<div class="dim">'+esc(info.jieQi)+'</div>':'')+
     '</div><button type="button" class="favbtn'+(isFav?" on":"")+'" data-action="fav" data-date="'+date+'" aria-label="'+(isFav?"取消標記這一天":"標記這一天記事")+'">'+(isFav?"★ 已標記":"☆ 標記記事")+'</button></div>'+
     (isFav?'<div class="favtitle-line">★ 主旨：<b>'+esc(favTitle(state.favs.filter(function(f){return f.date===date;})[0])||"（未填）")+'</b><button type="button" class="edit-title-btn" data-action="edit-fav-title" data-date="'+date+'">修改主旨</button></div>':'')+
@@ -9463,6 +9466,16 @@ function dayDetail(date){
     '<h3 class="sec" style="margin-top:14px">當日排班狀況</h3>'+workRows+
     (dNote?'<p style="margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--yi-bg);color:var(--yi-tx);font-size:15px"><b>當日記事：</b>'+esc(dNote).replace(/\n/g,"<br>")+'</p>':'')+
     '<div style="margin-top:12px"><button type="button" class="goldbtn" data-action="open-sched-day" data-date="'+date+'">在排班檢視／編輯這一天</button></div>'+
+    '<p class="small dim" style="margin:14px 0 0">宜、忌的詞點一下，有白話解釋。</p>'+
+    '<h3 class="sec yi">宜'+(info.book?' <span class="small dim">（崇星堂黃正版）</span>':"")+'</h3>'+chips(info.yi,"yi")+
+    '<h3 class="sec ji">忌</h3>'+chips(info.ji,"ji")+
+    '<dl class="rows">'+
+    '<div><dt>沖煞</dt><dd>沖'+esc(info.chong)+'・煞'+esc(info.sha)+'（屬'+esc(info.chongZodiac)+'的人這天要留意）</dd></div>'+
+    '<div><dt>彭祖百忌</dt><dd>'+esc(info.pengZu)+'</dd></div>'+
+    '<div><dt>黃道吉時</dt><dd>'+esc(info.luckyHours)+' 時</dd></div></dl>'+
+    '<div class="times">'+info.times.map(function(tm){
+      return '<div class="time'+(tm.luck==="吉"||tm.marryYi?" lucky":"")+'"><b>'+tm.zhi+'時'+(tm.luck==="吉"?" 吉":"")+(tm.marryYi?" 宜嫁娶":"")+'</b><span>'+HOUR_RANGE[tm.zhi]+'點・'+esc(tm.god)+'</span></div>';
+    }).join("")+'</div>'+
     '</section>';
 }
 function homeFavsHtml(){
