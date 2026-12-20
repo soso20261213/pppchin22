@@ -9511,7 +9511,7 @@ function parseSpokenDate(text){
   }
   return null;
 }
-var voiceRec=null,voiceTargetId="",voiceBtnEl=null;
+var voiceRec=null,voiceTargetId="",voiceBtnEl=null,voiceSilenceTimer=null,VOICE_SILENCE_MS=6000;
 function voiceBtnHtml(targetId,label){
   var lbl=label||"🎤 語音輸入";
   return '<button type="button" class="voicebtn" data-action="voice-input" data-target="'+targetId+'" data-label="'+esc(lbl)+'">'+lbl+'</button>';
@@ -9531,6 +9531,7 @@ function syncVoiceDraft(targetId,val){
   else if(targetId==="voiceQuickInput"&&state.voiceQuick)state.voiceQuick.text=val;
 }
 function stopVoiceInput(){
+  if(voiceSilenceTimer){clearTimeout(voiceSilenceTimer);voiceSilenceTimer=null;}
   if(voiceRec){
     var r=voiceRec;voiceRec=null;
     try{r.onresult=null;r.onerror=null;r.onend=null;r.stop();}catch(e){}
@@ -9563,14 +9564,22 @@ function toggleVoiceInput(targetId,btn){
   try{
     var rec=new SR();
     rec.lang="zh-TW";
-    rec.continuous=false;
+    rec.continuous=true;
     rec.interimResults=true;
     rec.maxAlternatives=1;
+    function armSilenceTimer(){
+      if(voiceSilenceTimer)clearTimeout(voiceSilenceTimer);
+      voiceSilenceTimer=setTimeout(function(){
+        if(voiceRec===rec){try{rec.stop();}catch(e){}}
+      },VOICE_SILENCE_MS);
+    }
     voiceRec=rec;voiceTargetId=targetId;voiceBtnEl=btn;
     btn.classList.add("listening");
     btn.textContent="⏹ 停止收音…";
-    setVoiceStatus(targetId,"🔴 正在聽你說話（支援手機或外接藍牙麥克風）…",false);
+    setVoiceStatus(targetId,"🔴 正在聽你說話（停頓約 6 秒自動結束，或再按一次停止）…",false);
+    armSilenceTimer();
     rec.onresult=function(ev){
+      armSilenceTimer();
       var fin="",inter="";
       for(var i=0;i<ev.results.length;i++){
         var t=(ev.results[i][0]&&ev.results[i][0].transcript)||"";
@@ -9596,6 +9605,7 @@ function toggleVoiceInput(targetId,btn){
       setVoiceStatus(targetId,msg,true);
     };
     rec.onend=function(){
+      if(voiceSilenceTimer){clearTimeout(voiceSilenceTimer);voiceSilenceTimer=null;}
       if(voiceRec===rec){voiceRec=null;}
       if(voiceBtnEl===btn){
         btn.classList.remove("listening");
