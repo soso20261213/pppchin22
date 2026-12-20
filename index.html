@@ -551,7 +551,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-seg{display:inline-flex;gap:2px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto}
 .wx-seg button{border:0;background:transparent;color:rgba(244,246,251,.72);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .wx-seg button.on{background:#fff;color:#141530}
-.wx-dayrow{display:grid;grid-template-columns:86px 28px 54px minmax(28px,1fr) 60px;align-items:center;gap:6px;padding:8px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-top:5px;font-size:12.5px;color:#f4f6fb;min-width:0;white-space:nowrap}
+.wx-dayrow{display:grid;grid-template-columns:1fr 38px 66px 84px;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);margin-top:6px;font-size:13.5px;color:#f4f6fb;min-width:0;white-space:nowrap}
 .wx-dayrow>*{min-width:0}
 .wx-dayrow.ext{background:rgba(251,191,36,.1);border-style:dashed;border-color:rgba(251,191,36,.4)}
 .wx-barwrap{height:7px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
@@ -12149,8 +12149,8 @@ function weatherTabHtml(){
     var vis=d.daily.slice(0,10);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
     html+='<section class="wx-card"><div class="wx-subhead"><h3>10 日預報</h3></div>';
-    html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),pIc=wxProbIcon(x.code,x.tmin),lp=(x.tmin-mn)/(mx-mn)*100,wp=Math.max(10,(x.tmax-x.tmin)/(mx-mn)*100);
-      return '<div class="wx-dayrow"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b></div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:'+(pIc==="❄️"?"#e0f2fe":"#7dd3fc")+';font-weight:700">'+pIc+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
+    html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),pIc=wxProbIcon(x.code,x.tmin);
+      return '<div class="wx-dayrow"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b></div><div style="text-align:center;font-size:19px">'+dm.e+'</div><div style="font-size:13px;color:'+(pIc==="❄️"?"#e0f2fe":"#7dd3fc")+';font-weight:700">'+pIc+' '+x.prob+'%</div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:6px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
     }).join("");
     html+='</section>';
   }
