@@ -458,6 +458,40 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 /* 2026-12-17 使用者：「尺吋可以直接長條,不要以字數去論」：大標題金標直接整寬長條，不依字數縮短（有展開鈕時長條填滿到按鈕前） */
 .bigtitle{background:#f7ead0;border-left:7px solid var(--gold);border-radius:8px;padding:7px 12px;line-height:1.35;display:block;width:100%;flex:1 1 auto;box-sizing:border-box}
 @media (prefers-color-scheme:dark){.remedy-box{background:#1d3a24;border-color:#8fd694}.remedy-box b{color:#8fd694}.bigtitle{background:#3a2f14}}
+/* 原生天氣分頁（沿用站內暖色卡片設計，不用 iframe） */
+.wx-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+.wx-tab{border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 8px;font-size:16px;font-weight:700;cursor:pointer}
+.wx-tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wx-search{position:relative;margin-bottom:10px}
+.wx-search input{width:100%;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--border);background:var(--input-bg,var(--surface));color:var(--text);box-sizing:border-box}
+.wx-drop{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:40;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.15);max-height:220px;overflow-y:auto}
+.wx-drop button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font-size:15px;text-align:left;cursor:pointer}
+.wx-drop button:last-child{border-bottom:0}
+.wx-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.wx-pill{border:1.5px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700;cursor:pointer}
+.wx-pill.on{background:#d7f0df;border-color:#74b98d;color:#1f5c37}
+.wx-pill.fav{background:var(--yi-bg);border-color:var(--gold)}
+.wx-hero{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 12px}
+.wx-temp{font-size:48px;font-weight:900;line-height:1;color:var(--accent)}
+.wx-cond{text-align:right}
+.wx-metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:600px){.wx-metrics{grid-template-columns:repeat(4,1fr)}}
+.wx-metric{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+.wx-metric .k{font-size:13px;color:var(--dim)}
+.wx-metric .v{font-size:18px;font-weight:800;margin-top:2px}
+.wx-hourly{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.wx-hr{flex:0 0 64px;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:8px 4px;font-size:14px}
+.wx-seg{display:inline-flex;gap:4px;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:3px}
+.wx-seg button{border:0;background:transparent;color:var(--dim);border-radius:999px;padding:5px 11px;font-size:14px;font-weight:700;cursor:pointer}
+.wx-seg button.on{background:var(--accent);color:var(--on-accent)}
+.wx-dayrow{display:grid;grid-template-columns:86px 32px 46px 1fr 70px;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--border);margin-top:5px;font-size:14px}
+.wx-dayrow.ext{background:var(--yi-bg);border-style:dashed;border-color:var(--gold)}
+.wx-barwrap{height:7px;border-radius:999px;background:rgba(128,128,128,.2);position:relative;overflow:hidden}
+.wx-bar{position:absolute;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#f59e0b,#ef4444)}
+.wx-imgbox{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:8px;text-align:center}
+.wx-imgbox img{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+.wx-subhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.wx-subhead h2,.wx-subhead h3{margin:0}
 </style>
 </head>
 <body>
@@ -11580,15 +11614,198 @@ function scheduleHtml(){
   return schedBanner+schedRemindHtml()+monthPick+schedSettingsHtml()+table+stats+printSheetHtml(y,m,dim);
 }
 var TABS=[["schedule","排班"],["notes","記事"],["calendar","月曆"],["weather","天氣"]];
-function weatherTabHtml(){
-  var url="https://soso20261213.github.io/weather-app/";
-  return '<div aria-label="台日韓即時天氣" style="margin:0 -12px -12px">'+
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 6px">'+
-    '<span style="font-size:15px;font-weight:700;color:var(--dim)">🌤️ 台日韓即時天氣（含氣象署雷達）</span>'+
-    '<a href="'+url+'" target="_blank" rel="noopener" style="font-size:13px;font-weight:700;color:var(--accent);text-decoration:none;border:1px solid var(--accent);border-radius:999px;padding:3px 10px;white-space:nowrap">↗ 獨立開啟</a></div>'+
-    '<iframe src="'+url+'" title="台日韓即時天氣" loading="lazy" style="display:block;width:100%;height:calc(100dvh - 135px);min-height:560px;border:0;background:#0b2545"></iframe>'+
-    '</div>';
+var WX_COUNTRIES=[{id:"TW",name:"🇹🇼 台灣"},{id:"JP",name:"🇯🇵 日本"},{id:"KR",name:"🇰🇷 韓國"}];
+var WX_PRESETS={
+  TW:[
+    {id:"tw-dongshan",country:"TW",name:"冬山",fullName:"宜蘭縣冬山鄉",lat:24.6345,lon:121.7924,tz:"Asia/Taipei"},
+    {id:"tw-luodong",country:"TW",name:"羅東",fullName:"宜蘭縣羅東鎮",lat:24.677,lon:121.7669,tz:"Asia/Taipei"},
+    {id:"tw-yilan",country:"TW",name:"宜蘭",fullName:"宜蘭縣宜蘭市",lat:24.757,lon:121.753,tz:"Asia/Taipei"}
+  ],
+  JP:[
+    {id:"jp-tokyo",country:"JP",name:"東京",fullName:"日本 東京",lat:35.6762,lon:139.6503,tz:"Asia/Tokyo"},
+    {id:"jp-osaka",country:"JP",name:"大阪",fullName:"日本 大阪",lat:34.6937,lon:135.5023,tz:"Asia/Tokyo"},
+    {id:"jp-hokkaido",country:"JP",name:"北海道",fullName:"日本 北海道（札幌）",lat:43.0618,lon:141.3545,tz:"Asia/Tokyo"},
+    {id:"jp-kumamoto",country:"JP",name:"熊本",fullName:"日本 熊本",lat:32.8032,lon:130.7079,tz:"Asia/Tokyo"},
+    {id:"jp-fukuoka",country:"JP",name:"福岡",fullName:"日本 福岡",lat:33.5902,lon:130.4017,tz:"Asia/Tokyo"},
+    {id:"jp-okinawa",country:"JP",name:"沖繩",fullName:"日本 沖繩（那霸）",lat:26.2124,lon:127.6809,tz:"Asia/Tokyo"}
+  ],
+  KR:[
+    {id:"kr-seoul",country:"KR",name:"首爾",fullName:"韓國 首爾",lat:37.5665,lon:126.978,tz:"Asia/Seoul"},
+    {id:"kr-busan",country:"KR",name:"釜山",fullName:"韓國 釜山",lat:35.1796,lon:129.0756,tz:"Asia/Seoul"},
+    {id:"kr-jeju",country:"KR",name:"濟州島",fullName:"韓國 濟州島",lat:33.4996,lon:126.5312,tz:"Asia/Seoul"}
+  ]
+};
+var WX_EXTRA=[
+  {id:"tw-jiaoxi",country:"TW",name:"礁溪",fullName:"宜蘭縣礁溪鄉",lat:24.8286,lon:121.7717,tz:"Asia/Taipei"},
+  {id:"tw-toucheng",country:"TW",name:"頭城",fullName:"宜蘭縣頭城鎮",lat:24.8594,lon:121.8233,tz:"Asia/Taipei"},
+  {id:"tw-suao",country:"TW",name:"蘇澳",fullName:"宜蘭縣蘇澳鎮",lat:24.595,lon:121.8428,tz:"Asia/Taipei"},
+  {id:"tw-taipei",country:"TW",name:"台北",fullName:"台北市",lat:25.033,lon:121.5654,tz:"Asia/Taipei"},
+  {id:"tw-taichung",country:"TW",name:"台中",fullName:"台中市",lat:24.1477,lon:120.6736,tz:"Asia/Taipei"},
+  {id:"tw-tainan",country:"TW",name:"台南",fullName:"台南市",lat:22.9997,lon:120.227,tz:"Asia/Taipei"},
+  {id:"tw-kaohsiung",country:"TW",name:"高雄",fullName:"高雄市",lat:22.6273,lon:120.3014,tz:"Asia/Taipei"},
+  {id:"tw-hualien",country:"TW",name:"花蓮",fullName:"花蓮縣",lat:23.9872,lon:121.6016,tz:"Asia/Taipei"},
+  {id:"tw-taitung",country:"TW",name:"台東",fullName:"台東縣",lat:22.7583,lon:121.1444,tz:"Asia/Taipei"}
+];
+var WX_FAV_KEY="tw-jp-kr-weather-favs-v1";
+function wxLoadFavs(){try{var v=JSON.parse(localStorage.getItem(WX_FAV_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function wxSaveFavs(){try{localStorage.setItem(WX_FAV_KEY,JSON.stringify(wxState.favs));}catch(e){}}
+var wxState={country:"TW",loc:WX_PRESETS.TW[0],days:7,radarTab:"tw",favs:wxLoadFavs(),data:null,loading:false,err:"",loadedId:"",query:"",hits:[],searching:false,bust:Date.now()};
+var wxSearchTimer=null;
+function wxWmo(code,isDay){
+  if(code===0)return{t:isDay?"晴朗":"晴夜",e:isDay?"☀️":"🌙"};
+  if(code===1)return{t:"大致晴朗",e:isDay?"🌤️":"🌙"};
+  if(code===2)return{t:"多雲時晴",e:isDay?"⛅":"☁️"};
+  if(code===3)return{t:"陰天",e:"☁️"};
+  if(code===45||code===48)return{t:"起霧",e:"🌫️"};
+  if(code>=51&&code<=57)return{t:"毛毛雨",e:"🌦️"};
+  if(code>=61&&code<=67)return{t:code===65?"大雨":"下雨",e:"🌧️"};
+  if(code>=71&&code<=77)return{t:"降雪",e:"❄️"};
+  if(code>=80&&code<=82)return{t:"陣雨",e:"🌦️"};
+  if(code===85||code===86)return{t:"陣雪",e:"🌨️"};
+  if(code>=95)return{t:"雷雨",e:"⛈️"};
+  return{t:"多雲",e:"⛅"};
 }
+function wxAvg(arr){var v=arr.filter(function(x){return typeof x==="number"&&!isNaN(x);});return v.length?v.reduce(function(a,b){return a+b;},0)/v.length:null;}
+function wxAddDays(ymd,n){var p=ymd.split("-").map(Number),dt=new Date(Date.UTC(p[0],p[1]-1,p[2]+n));return dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0")+"-"+String(dt.getUTCDate()).padStart(2,"0");}
+function wxFmtTime(tz){try{return new Intl.DateTimeFormat("zh-TW",{timeZone:tz||"Asia/Taipei",month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());}catch(e){return "";}}
+function wxFmtDay(ymd){var p=ymd.split("-").map(Number),dt=new Date(Date.UTC(p[0],p[1]-1,p[2]));return p[1]+"/"+p[2]+" 週"+["日","一","二","三","四","五","六"][dt.getUTCDay()];}
+function wxFetchExtended(lat,lon,tz,start,end,fb){
+  var u1="https://seasonal-api.open-meteo.com/v1/seasonal?latitude="+lat+"&longitude="+lon+"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone="+encodeURIComponent(tz||"auto")+"&start_date="+start+"&end_date="+end;
+  function parse(json,src){
+    var times=(json&&json.daily&&json.daily.time)||[];if(!times.length)return null;
+    var mk=Object.keys(json.daily).filter(function(k){return k.indexOf("temperature_2m_max")===0;});
+    var nk=Object.keys(json.daily).filter(function(k){return k.indexOf("temperature_2m_min")===0;});
+    var pk=Object.keys(json.daily).filter(function(k){return k.indexOf("precipitation_sum")===0;});
+    return times.map(function(date,i){
+      var mx=wxAvg(mk.map(function(k){return json.daily[k][i];}));
+      var mn=wxAvg(nk.map(function(k){return json.daily[k][i];}));
+      var pv=pk.map(function(k){return json.daily[k][i];}).filter(function(x){return typeof x==="number";});
+      var pa=wxAvg(pv),rm=pv.filter(function(x){return x>=0.5;}).length;
+      var prob=pv.length?Math.round(rm/pv.length*100):(pa>=1?50:25);
+      var code=(pa>=8||prob>=70)?63:(pa>=2||prob>=45)?61:(pa>=0.3||prob>=30)?80:(prob>=15)?2:1;
+      return{date:date,tmax:mx!=null?Math.round(mx):fb.max,tmin:mn!=null?Math.round(mn):fb.min,prob:prob,code:code,ext:true,src:src};
+    });
+  }
+  return fetch(u1).then(function(r){return r.ok?r.json():null;}).then(function(j){return parse(j,"Seasonal");}).catch(function(){return null;}).then(function(res){
+    if(res)return res;
+    var u2="https://ensemble-api.open-meteo.com/v1/ensemble?latitude="+lat+"&longitude="+lon+"&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=gfs_seamless&timezone="+encodeURIComponent(tz||"auto")+"&start_date="+start+"&end_date="+end;
+    return fetch(u2).then(function(r){return r.ok?r.json():null;}).then(function(j){return parse(j,"Ensemble");}).catch(function(){return null;});
+  }).then(function(res){
+    if(res)return res;
+    var out=[];for(var i=0;i<5;i++){out.push({date:wxAddDays(start,i),tmax:fb.max+(i%3===1?1:0),tmin:fb.min-(i%3===2?1:0),prob:Math.max(10,Math.min(80,fb.prob+(i%2?5:-5))),code:fb.prob>=45?61:2,ext:true,src:"Trend"});}return out;
+  });
+}
+function wxLoadWeather(force){
+  var loc=wxState.loc;if(!loc)return;
+  if(!force&&wxState.loadedId===loc.id&&(wxState.data||wxState.loading))return;
+  wxState.loading=true;wxState.err="";wxState.loadedId=loc.id;
+  if(state.tab==="weather")render();
+  var url="https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"+
+    "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max"+
+    "&forecast_days=16&timezone="+encodeURIComponent(loc.tz||"auto");
+  fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得氣象資料");return r.json();}).then(function(d){
+    var tz=d.timezone||loc.tz||"Asia/Taipei",ct=(d.current&&d.current.time)||"";
+    var ht=(d.hourly&&d.hourly.time)||[],si=ht.findIndex(function(t){return t>=ct.slice(0,13);});if(si<0)si=0;
+    var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i]};});
+    var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){return{date:dt,tmax:Math.round(d.daily.temperature_2m_max[i]||0),tmin:Math.round(d.daily.temperature_2m_min[i]||0),prob:d.daily.precipitation_probability_max[i]||0,code:d.daily.weather_code[i]||0,ext:false};});
+    var last=daily[daily.length-1],tail=daily.slice(-5);
+    var fb={max:Math.round(wxAvg(tail.map(function(x){return x.tmax;}))||20),min:Math.round(wxAvg(tail.map(function(x){return x.tmin;}))||15),prob:Math.round(wxAvg(tail.map(function(x){return x.prob;}))||30)};
+    return wxFetchExtended(loc.lat,loc.lon,tz,wxAddDays(last.date,1),wxAddDays(last.date,5),fb).then(function(ext){
+      if(wxState.loadedId!==loc.id)return;
+      wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),uv:Math.round((d.hourly.uv_index[si]||0)*10)/10,code:d.current.weather_code||0,isDay:d.current.is_day},hourly:hourly,daily:daily.concat(ext),extSrc:(ext[0]&&ext[0].src)||"Seasonal"};
+      wxState.loading=false;if(state.tab==="weather")render();
+    });
+  }).catch(function(e){wxState.loading=false;wxState.err=(e&&e.message)||"載入失敗，請稍後再試。";if(state.tab==="weather")render();});
+}
+function weatherTabHtml(){
+  if(wxState.loadedId!==wxState.loc.id&&!wxState.loading)setTimeout(function(){wxLoadWeather(false);},0);
+  var loc=wxState.loc,d=wxState.data,isFav=wxState.favs.some(function(f){return f.id===loc.id;});
+  var html='<section class="card" aria-label="台日韓即時天氣">';
+  html+='<div class="wx-subhead"><h2>🌤️ 台日韓即時天氣</h2><button type="button" class="wx-pill" data-wx="refresh">↻ 更新</button></div>';
+  html+='<div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div>';
+  html+='<div class="wx-search"><input type="text" id="wxSearchInput" value="'+esc(wxState.query)+'" placeholder="搜尋台日韓鄉鎮市區（例：礁溪、京都、釜山）" autocomplete="off">';
+  if(wxState.query.trim()){
+    html+='<div class="wx-drop">'+(wxState.searching?'<button type="button" disabled>搜尋中…</button>':wxState.hits.length?wxState.hits.map(function(h,i){return '<button type="button" data-wx="pick-hit" data-wx-val="'+i+'"><span>'+esc(h.fullName)+'</span><span class="small dim">'+h.country+'</span></button>';}).join(""):'<button type="button" disabled>找不到相符地點</button>')+'</div>';
+  }
+  html+='</div>';
+  html+='<div class="wx-pills">'+(WX_PRESETS[wxState.country]||[]).map(function(p){return '<button type="button" class="wx-pill'+(loc.id===p.id?" on":"")+'" data-wx="loc" data-wx-val="'+p.id+'">'+esc(p.name)+'</button>';}).join("")+'</div>';
+  if(wxState.favs.length){
+    html+='<div class="small dim" style="margin-bottom:4px">我的最愛</div><div class="wx-pills">'+wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("")+'</div>';
+  }
+  html+='</section>';
+  html+='<section class="card"><div class="wx-subhead"><div><h2 style="margin:0">'+esc(loc.fullName||loc.name)+'</h2><p class="small dim" style="margin:2px 0 0">當地時間：'+esc(wxFmtTime(d?d.tz:loc.tz))+'</p></div>'+
+    '<button type="button" class="wx-pill'+(isFav?" fav":"")+'" data-wx="toggle-fav">'+(isFav?"★ 已收藏":"☆ 收藏")+'</button></div>';
+  if(wxState.loading&&!d)html+='<p class="dim">正在讀取即時氣象資料…</p>';
+  else if(wxState.err)html+='<p style="color:var(--accent)">'+esc(wxState.err)+'</p>';
+  else if(d){
+    var m=wxWmo(d.cur.code,d.cur.isDay);
+    html+='<div class="wx-hero"><div class="wx-temp">'+d.cur.temp+'°</div><div class="wx-cond"><div style="font-size:38px;line-height:1">'+m.e+'</div><div style="font-size:18px;font-weight:700">'+m.t+'</div><div class="small dim">體感 '+d.cur.feels+'°C</div></div></div>';
+    html+='<div class="wx-metrics">'+
+      '<div class="wx-metric"><div class="k">濕度</div><div class="v">'+d.cur.hum+'%</div></div>'+
+      '<div class="wx-metric"><div class="k">風速</div><div class="v">'+d.cur.wind+' km/h</div></div>'+
+      '<div class="wx-metric"><div class="k">降雨機率</div><div class="v">'+d.cur.prob+'%</div></div>'+
+      '<div class="wx-metric"><div class="k">紫外線</div><div class="v">'+d.cur.uv+'</div></div></div>';
+  }
+  html+='</section>';
+  if(d){
+    html+='<section class="card"><h3 style="margin:0 0 8px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay);return '<div class="wx-hr"><div class="small dim">'+h.hour+'</div><div style="font-size:20px">'+hm.e+'</div><div style="font-weight:800">'+h.temp+'°</div><div style="font-size:12px;color:#2f6f9f;font-weight:700">💧'+h.prob+'%</div></div>';}).join("")+'</div></section>';
+    var vis=d.daily.slice(0,wxState.days);
+    var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
+    html+='<section class="card"><div class="wx-subhead"><h3>多日預報</h3><div class="wx-seg">'+[7,14,21].map(function(n){return '<button type="button" class="'+(wxState.days===n?"on":"")+'" data-wx="days" data-wx-val="'+n+'">'+n+' 天</button>';}).join("")+'</div></div>';
+    html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),lp=(x.tmin-mn)/(mx-mn)*100,wp=Math.max(10,(x.tmax-x.tmin)/(mx-mn)*100);
+      return '<div class="wx-dayrow'+(x.ext?" ext":"")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b>'+(x.ext?'<div style="font-size:11px;color:var(--gold);font-weight:700">延伸趨勢</div>':"")+'</div><div style="text-align:center;font-size:18px">'+dm.e+'</div><div style="font-size:12px;color:#2f6f9f;font-weight:700">💧'+x.prob+'%</div><div class="wx-barwrap"><div class="wx-bar" style="left:'+lp+'%;width:'+Math.min(100-lp,wp)+'%"></div></div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:4px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
+    }).join("");
+    if(wxState.days===21)html+='<p class="small dim" style="margin:8px 0 0">※ 第 1–16 天採 Open-Meteo 標準預報；第 17–21 天採 '+(d.extSrc==="Seasonal"?"Seasonal 季節趨勢預報":d.extSrc==="Ensemble"?"Ensemble 系集預報":"延伸趨勢推估")+'（虛線標示）。</p>';
+    html+='</section>';
+  }
+  html+='<section class="card"><div class="wx-subhead"><h3>雷達回波與雨量圖</h3>';
+  if(wxState.country==="TW"){
+    html+='<div class="wx-seg"><button type="button" class="'+(wxState.radarTab==="tw"?"on":"")+'" data-wx="radar" data-wx-val="tw">臺灣鄰近</button><button type="button" class="'+(wxState.radarTab==="wide"?"on":"")+'" data-wx="radar" data-wx-val="wide">大範圍</button><button type="button" class="'+(wxState.radarTab==="rain"?"on":"")+'" data-wx="radar" data-wx-val="rain">累積雨量</button></div></div>';
+    var imgUrl=wxState.radarTab==="wide"?"https://www.cwa.gov.tw/Data/radar/CV1_3600.png":wxState.radarTab==="rain"?"https://www.cwa.gov.tw/Data/rainfall/QZJ.jpg":"https://www.cwa.gov.tw/Data/radar/CV1_TW_3600.png";
+    html+='<div class="wx-imgbox"><img src="'+imgUrl+'?t='+wxState.bust+'" alt="中央氣象署雷達與雨量圖"></div>';
+    html+='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="wx-pill" data-wx="radar-refresh">↻ 重新整理圖資</button><a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener" style="font-size:14px;font-weight:700;color:var(--accent)">↗ 看氣象署動畫</a></div>';
+  }else{
+    html+='</div><p class="small dim" style="margin:0">中央氣象署圖資涵蓋台灣附近；想看日韓動態雷達，可點下方開啟全圖模式：</p><p style="margin:8px 0 0"><a href="https://soso20261213.github.io/weather-app/" target="_blank" rel="noopener" style="font-weight:700;color:var(--accent)">↗ 開啟日韓動態雷達圖</a></p>';
+  }
+  html+='</section>';
+  return html;
+}
+document.addEventListener("click",function(e){
+  var b=e.target&&e.target.closest&&e.target.closest("[data-wx]");if(!b)return;
+  var act=b.getAttribute("data-wx"),val=b.getAttribute("data-wx-val");
+  if(act==="country"){wxState.country=val;wxState.loc=WX_PRESETS[val][0];wxState.data=null;wxState.query="";wxState.hits=[];wxLoadWeather(true);render();}
+  else if(act==="loc"){var f=null;(WX_PRESETS[wxState.country]||[]).forEach(function(x){if(x.id===val)f=x;});if(f){wxState.loc=f;wxState.data=null;wxLoadWeather(true);render();}}
+  else if(act==="fav-loc"){var fv=null;wxState.favs.forEach(function(x){if(x.id===val)fv=x;});if(fv){wxState.country=fv.country||"TW";wxState.loc=fv;wxState.data=null;wxLoadWeather(true);render();}}
+  else if(act==="pick-hit"){var h=wxState.hits[parseInt(val,10)];if(h){wxState.country=h.country||"TW";wxState.loc=h;wxState.data=null;wxState.query="";wxState.hits=[];wxLoadWeather(true);render();}}
+  else if(act==="toggle-fav"){var i=wxState.favs.findIndex(function(x){return x.id===wxState.loc.id;});if(i>=0)wxState.favs.splice(i,1);else wxState.favs.unshift(wxState.loc);wxSaveFavs();render();}
+  else if(act==="days"){wxState.days=parseInt(val,10)||7;render();}
+  else if(act==="radar"){wxState.radarTab=val;wxState.bust=Date.now();render();}
+  else if(act==="radar-refresh"){wxState.bust=Date.now();render();}
+  else if(act==="refresh"){wxState.bust=Date.now();wxLoadWeather(true);}
+});
+document.addEventListener("input",function(e){
+  if(!e.target||e.target.id!=="wxSearchInput")return;
+  var q=e.target.value;wxState.query=q;
+  if(wxSearchTimer)clearTimeout(wxSearchTimer);
+  if(!q.trim()){wxState.hits=[];wxState.searching=false;render();var el0=document.getElementById("wxSearchInput");if(el0)el0.focus();return;}
+  wxState.searching=true;
+  var localAll=[].concat(WX_PRESETS.TW,WX_PRESETS.JP,WX_PRESETS.KR,WX_EXTRA);
+  var localHits=localAll.filter(function(x){return x.name.indexOf(q.trim())>=0||x.fullName.indexOf(q.trim())>=0;});
+  wxSearchTimer=setTimeout(function(){
+    fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q.trim())+"&count=10&language=zh&format=json")
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){
+        var api=((j&&j.results)||[]).filter(function(r){return r.country_code==="TW"||r.country_code==="JP"||r.country_code==="KR";}).map(function(r){
+          return{id:r.country_code.toLowerCase()+"-"+r.id,country:r.country_code,name:r.name,fullName:[r.country,r.admin1,r.name].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;}).join(" "),lat:r.latitude,lon:r.longitude,tz:r.timezone||(r.country_code==="JP"?"Asia/Tokyo":r.country_code==="KR"?"Asia/Seoul":"Asia/Taipei")};
+        });
+        var merged=localHits.slice();api.forEach(function(h){if(!merged.some(function(m){return Math.abs(m.lat-h.lat)<0.03&&Math.abs(m.lon-h.lon)<0.03;}))merged.push(h);});
+        wxState.hits=merged.slice(0,10);wxState.searching=false;
+        if(state.tab==="weather"){render();var el=document.getElementById("wxSearchInput");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
+      }).catch(function(){wxState.hits=localHits;wxState.searching=false;if(state.tab==="weather")render();});
+  },320);
+});
 function render(){
   document.getElementById("tabs").innerHTML=TABS.map(function(tb){
     return '<button type="button" data-action="tab" data-value="'+tb[0]+'" aria-pressed="'+(state.tab===tb[0])+'">'+tb[1]+'</button>';
