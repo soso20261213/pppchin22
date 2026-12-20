@@ -11745,6 +11745,37 @@ function wxLoadAirports(force){
     wxState.apLoading=false;if(state.tab==="weather")render();
   }).catch(function(e){wxState.apLoading=false;wxState.apErr=(e&&e.message)||"機場天氣載入失敗";if(state.tab==="weather")render();});
 }
+function wxEqPlaceZh(s){
+  var p=String(s||"未知地點");
+  var dirMap={N:"北",S:"南",E:"東",W:"西",NE:"東北",NW:"西北",SE:"東南",SW:"西南",NNE:"北北東",NNW:"北北西",SSE:"南南東",SSW:"南南西",ENE:"東北東",ESE:"東南東",WNW:"西北西",WSW:"西南西"};
+  var names=[
+    [/\bTaiwan\b/gi,"台灣"],[/\bSouth Korea\b/gi,"韓國"],[/\bKorea\b/gi,"韓國"],[/\bJapan\b/gi,"日本"],
+    [/\bYilan\b/gi,"宜蘭"],[/\bHualien\b/gi,"花蓮"],[/\bTaitung\b/gi,"台東"],[/\bTaipei\b/gi,"台北"],
+    [/\bNew Taipei\b/gi,"新北"],[/\bTaoyuan\b/gi,"桃園"],[/\bHsinchu\b/gi,"新竹"],[/\bMiaoli\b/gi,"苗栗"],
+    [/\bTaichung\b/gi,"台中"],[/\bChanghua\b/gi,"彰化"],[/\bNantou\b/gi,"南投"],[/\bYunlin\b/gi,"雲林"],
+    [/\bChiayi\b/gi,"嘉義"],[/\bTainan\b/gi,"台南"],[/\bKaohsiung\b/gi,"高雄"],[/\bPingtung\b/gi,"屏東"],
+    [/\bKeelung\b/gi,"基隆"],[/\bPenghu\b/gi,"澎湖"],[/\bKinmen\b/gi,"金門"],[/\bHengchun\b/gi,"恆春"],
+    [/\bYonakuni\b/gi,"與那國島"],[/\bIshigaki\b/gi,"石垣島"],[/\bMiyakojima\b/gi,"宮古島"],[/\bOkinawa\b/gi,"沖繩"],[/\bNaha\b/gi,"那霸"],
+    [/\bTokyo\b/gi,"東京"],[/\bOsaka\b/gi,"大阪"],[/\bKyoto\b/gi,"京都"],[/\bYokohama\b/gi,"橫濱"],[/\bNagoya\b/gi,"名古屋"],
+    [/\bFukuoka\b/gi,"福岡"],[/\bKumamoto\b/gi,"熊本"],[/\bKagoshima\b/gi,"鹿兒島"],[/\bMiyazaki\b/gi,"宮崎"],[/\bNagasaki\b/gi,"長崎"],
+    [/\bOita\b/gi,"大分"],[/\bSapporo\b/gi,"札幌"],[/\bHokkaido\b/gi,"北海道"],[/\bHonshu\b/gi,"本州"],[/\bKyushu\b/gi,"九州"],[/\bShikoku\b/gi,"四國"],
+    [/\bSendai\b/gi,"仙台"],[/\bFukushima\b/gi,"福島"],[/\bIbaraki\b/gi,"茨城"],[/\bChiba\b/gi,"千葉"],[/\bShizuoka\b/gi,"靜岡"],
+    [/\bAomori\b/gi,"青森"],[/\bIwate\b/gi,"岩手"],[/\bAkita\b/gi,"秋田"],[/\bNiigata\b/gi,"新潟"],[/\bKochi\b/gi,"高知"],
+    [/\bHiroshima\b/gi,"廣島"],[/\bKobe\b/gi,"神戶"],[/\bWakayama\b/gi,"和歌山"],[/\bRyukyu Islands\b/gi,"琉球群島"],[/\bIzu Islands\b/gi,"伊豆群島"],
+    [/\bSeoul\b/gi,"首爾"],[/\bBusan\b/gi,"釜山"],[/\bJeju\b/gi,"濟州"],[/\bDaegu\b/gi,"大邱"],[/\bIncheon\b/gi,"仁川"],
+    [/\bGwangju\b/gi,"光州"],[/\bDaejeon\b/gi,"大田"],[/\bUlsan\b/gi,"蔚山"],[/\bPohang\b/gi,"浦項"],[/\bGyeongju\b/gi,"慶州"],
+    [/\bnear the east coast of\b/gi,"東岸近海"],[/\bnear the west coast of\b/gi,"西岸近海"],[/\bnear the south coast of\b/gi,"南岸近海"],
+    [/\boff the east coast of\b/gi,"東岸外海"],[/\boff the coast of\b/gi,"外海"],[/\bregion\b/gi,"地區"],[/\bIsland\b/gi,"島"],[/\bSea\b/gi,"海"]
+  ];
+  var m=p.match(/^(\d+(?:\.\d+)?)\s*km\s+([NSEW]{1,3})\s+of\s+(.+)$/i);
+  if(m){
+    var loc=m[3];names.forEach(function(pair){loc=loc.replace(pair[0],pair[1]);});
+    loc=loc.replace(/,\s*/g," ");
+    return loc.trim()+" "+(dirMap[m[2].toUpperCase()]||m[2])+"方 "+Math.round(parseFloat(m[1]))+" 公里";
+  }
+  names.forEach(function(pair){p=p.replace(pair[0],pair[1]);});
+  return p.replace(/,\s*/g," ").trim();
+}
 function wxLoadEq(force){
   var c=wxState.country;
   if(!force&&wxState.eqCountry===c&&(wxState.eqs.length||wxState.eqLoading))return;
@@ -11933,7 +11964,7 @@ function weatherTabHtml(){
     html+=wxState.eqs.map(function(eq){
       var mn=parseFloat(eq.mag)||0,cls=mn>=5?"m5":mn>=4?"m4":"";
       var ts=eq.time?new Intl.DateTimeFormat("zh-TW",{timeZone:loc.tz||"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(eq.time)):"";
-      return '<a class="wx-eq-row" href="'+esc(eq.url||"#")+'" target="_blank" rel="noopener"><div class="wx-eq-mag '+cls+'">M'+eq.mag+'</div><div class="wx-eq-body"><div class="wx-eq-place">'+esc(eq.place)+'</div><div class="dim">'+ts+(eq.depth!=null?("・深度 "+eq.depth+" km"):"")+'</div></div></a>';
+      return '<a class="wx-eq-row" href="'+esc(eq.url||"#")+'" target="_blank" rel="noopener"><div class="wx-eq-mag '+cls+'">M'+eq.mag+'</div><div class="wx-eq-body"><div class="wx-eq-place">'+esc(wxEqPlaceZh(eq.place))+'</div><div class="dim">'+ts+(eq.depth!=null?("・深度 "+eq.depth+" 公里"):"")+'</div></div></a>';
     }).join("");
   }
   html+='<p class="small dim" style="margin:8px 0 0">資料來源：USGS 全球即時地震網</p></section>';
