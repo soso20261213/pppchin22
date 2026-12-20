@@ -542,7 +542,9 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-metric .k{font-size:11px;color:rgba(244,246,251,.65);white-space:nowrap}
 .wx-metric .v{font-size:16px;font-weight:800;color:#fff;margin-top:2px;white-space:nowrap}
 .wx-hourly{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
-.wx-hr{flex:0 0 60px;text-align:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 3px;font-size:12px;color:#f4f6fb}
+.wx-hr{flex:0 0 64px;text-align:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 4px;font-size:12px;color:#f4f6fb;white-space:nowrap}
+.wx-hr.is-snow{background:linear-gradient(180deg,rgba(186,230,253,.18),rgba(56,189,248,.1));border-color:rgba(186,230,253,.48);box-shadow:inset 0 0 12px rgba(224,242,254,.14)}
+.wx-hr .wx-hr-snow{font-size:12px;color:#e0f2fe;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:2px}
 .wx-hr .dim{color:rgba(244,246,251,.65)}
 .wx-seg{display:inline-flex;gap:2px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px;max-width:100%;overflow-x:auto}
 .wx-seg button{border:0;background:transparent;color:rgba(244,246,251,.72);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -11839,6 +11841,13 @@ function wxLoadEq(force){
 function wxIsSnow(code){
   return (code>=71&&code<=77)||code===85||code===86;
 }
+function wxHourSnow(h,isJpKr){
+  if(!h)return false;
+  if(wxIsSnow(h.code))return true;
+  if(h.snow>0)return true;
+  if(isJpKr&&h.temp!=null&&h.temp<=2&&((h.prob>=50&&((h.code>=51&&h.code<=67)||(h.code>=80&&h.code<=82)))||(h.temp<=1&&h.prob>=60)))return true;
+  return h.temp!=null&&h.temp<=0&&((h.code>=51&&h.code<=67)||(h.code>=80&&h.code<=82));
+}
 function wxProbIcon(code,temp){
   if(wxIsSnow(code))return "❄️";
   if(temp!=null&&temp<=0&&((code>=51&&code<=67)||(code>=80&&code<=82)))return "❄️";
@@ -11900,7 +11909,6 @@ function wxSevereAlerts(d){
   if(c.wind>=38)out.push({lv:"warn",txt:"💨 目前風勢較強（"+c.wind+" km/h），騎車與海邊活動請多加注意。"});
   if(td.tmax>=35||c.temp>=35)out.push({lv:"",txt:"🔥 高溫提醒：今日最高約 "+td.tmax+"°C，多補充水分預防中暑。"});
   if(td.tmin<=10||c.temp<=10)out.push({lv:"warn",txt:"🥶 低溫提醒：氣溫偏低（約 "+(Math.min(c.temp,td.tmin))+"°C），請注意保暖。"});
-  if(c.uv>=8)out.push({lv:"warn",txt:"☀️ 紫外線偏強（"+c.uv+"），外出建議防曬。"});
   return out;
 }
 function wxLoadRv(){
@@ -11982,13 +11990,13 @@ function wxLoadWeather(force){
   if(state.tab==="weather")render();
   var url="https://api.open-meteo.com/v1/forecast?latitude="+loc.lat+"&longitude="+loc.lon+
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"+
-    "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day"+
+    "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index,is_day,snowfall"+
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,uv_index_max"+
     "&forecast_days=16&timezone="+encodeURIComponent(loc.tz||"auto");
   fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得氣象資料");return r.json();}).then(function(d){
     var tz=d.timezone||loc.tz||"Asia/Taipei",ct=(d.current&&d.current.time)||"";
     var ht=(d.hourly&&d.hourly.time)||[],si=ht.findIndex(function(t){return t>=ct.slice(0,13);});if(si<0)si=0;
-    var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i]};});
+    var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0};});
     var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){return{date:dt,tmax:Math.round(d.daily.temperature_2m_max[i]||0),tmin:Math.round(d.daily.temperature_2m_min[i]||0),prob:d.daily.precipitation_probability_max[i]||0,code:d.daily.weather_code[i]||0,ext:false};});
     var last=daily[daily.length-1],tail=daily.slice(-5);
     var fb={max:Math.round(wxAvg(tail.map(function(x){return x.tmax;}))||20),min:Math.round(wxAvg(tail.map(function(x){return x.tmin;}))||15),prob:Math.round(wxAvg(tail.map(function(x){return x.prob;}))||30)};
@@ -12037,7 +12045,8 @@ function weatherTabHtml(){
     var alerts=wxSevereAlerts(d);
     html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 惡劣天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
       (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'<div class="wx-alert ok">✅ 目前無明顯惡劣天氣訊號（強風／雷雨／降雪／豪雨／極端氣溫）</div>')+'</div></section>';
-    html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay),pIc=wxProbIcon(h.code,h.temp);return '<div class="wx-hr"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+hm.e+'</div><div style="font-weight:800">'+h.temp+'°</div><div style="font-size:12px;color:'+(pIc==="❄️"?"#e0f2fe":"#7dd3fc")+';font-weight:700">'+pIc+h.prob+'%</div></div>';}).join("")+'</div></section>';
+    var isJpKr=(wxState.country==="JP"||wxState.country==="KR");
+    html+='<section class="wx-card"><h3 style="margin:0 0 10px;color:#fff;font-size:16px">未來 24 小時逐時預報</h3><div class="wx-hourly">'+d.hourly.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div></section>';
     var vis=d.daily.slice(0,wxState.days);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
     html+='<section class="wx-card"><div class="wx-subhead"><h3>多日預報</h3><div class="wx-seg">'+[7,14,21].map(function(n){return '<button type="button" class="'+(wxState.days===n?"on":"")+'" data-wx="days" data-wx-val="'+n+'">'+n+' 天</button>';}).join("")+'</div></div>';
