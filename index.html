@@ -34,17 +34,18 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 :root{color-scheme:light dark;--bg:#faf5ec;--surface:#fffdf7;--text:#2e2118;--dim:#85735e;--border:#e7dbc4;--accent:#b42318;--on-accent:#fff;--gold:#9a6b12;--yi-bg:#f3e5c3;--yi-tx:#7a5410;--ji-bg:#f6e3e0;--ji-tx:#8c3a30;--hol-bg:#f9e8e5;--sch-winter:#1565c0;--sch-summer:#d84315;--sch-open:#2e7d32;--input-bg:#fff3d6;--input-border:#b7791f}
 @media (prefers-color-scheme:dark){:root{--bg:#17120e;--surface:#221b15;--text:#f3e9da;--dim:#ab987e;--border:#3b3023;--accent:#d64541;--gold:#d9b45c;--yi-bg:#3a2f14;--yi-tx:#e8c877;--ji-bg:#3a201c;--ji-tx:#e0a49c;--hol-bg:#33201c;--sch-winter:#64b5f6;--sch-summer:#ff8a65;--sch-open:#81c784;--input-bg:#33270f;--input-border:#d9b45c}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.5}
+html{-webkit-text-size-adjust:100%;max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.5;max-width:100%;overflow-x:hidden}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:none;min-height:36px}
 header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);padding-top:env(safe-area-inset-top,0px)}
 h1{margin:0;padding:8px 12px 0;text-align:center;font-size:20px;letter-spacing:.2em;color:var(--accent)}
-nav{display:flex;gap:4px;max-width:680px;margin:0 auto;padding:8px 12px}
-nav button{flex:1;border-radius:999px;padding:8px 0;font-size:14px;color:var(--dim);white-space:nowrap}
+nav{display:flex;gap:4px;max-width:680px;margin:0 auto;padding:8px 8px}
+nav button{flex:1 1 0;min-width:0;border-radius:999px;padding:8px 2px;font-size:14px;color:var(--dim);white-space:nowrap}
 nav button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
-main{max-width:680px;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:16px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+main{max-width:680px;width:100%;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:16px;overflow-x:hidden}
+main>*{min-width:0;max-width:100%;width:100%}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;max-width:100%;min-width:0;overflow-x:hidden}
 .schedbanner{height:auto;background:none;border:none;border-radius:0;overflow:visible}
 .schedbanner img{display:block;width:100%;height:auto;max-width:100%;margin:0}
 .notice{border:1px solid var(--gold);background:var(--surface);border-radius:10px;padding:8px 12px;margin:0}
@@ -224,9 +225,10 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .favstar{color:var(--gold);font-weight:700}
 .favtitle{color:var(--accent);font-weight:700}
 .favdate{color:var(--sch-winter);font-weight:700;white-space:nowrap}
-.festrow.favline{border-left:6px solid var(--gold);background:var(--yi-bg);border-radius:8px;padding:10px 8px;margin-top:6px}
+.festrow.favline{border-left:6px solid var(--gold);background:var(--yi-bg);border-radius:8px;padding:10px 8px;margin-top:6px;min-width:0;max-width:100%}
+.festrow.favline .main{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .festrow.favline .favtitle{color:var(--text)}
-.festrow.favline .cd{color:var(--accent);font-weight:700}
+.festrow.favline .cd{color:var(--accent);font-weight:700;white-space:nowrap}
 .festrow.favline.festline{background:var(--surface);border:1px solid #ecc9c6;border-left:6px solid var(--accent)}
 .festrow.favline.festline .favtitle{color:var(--accent)}
 .festrow.favline.schoolline{background:var(--surface);border:1px solid #c7dceb;border-left:6px solid #2f6f9f}
