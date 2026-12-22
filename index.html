@@ -263,6 +263,7 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);background:var(--input-bg);border-radius:10px;padding:12px;font:inherit;font-size:18px;line-height:1.6;resize:vertical}
 .notebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .notebtns button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 18px;font-size:17px;min-height:44px}
+.notebtns button.goldbtn{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700}
 .voicebtn{border:2px solid #1b5e36!important;background:#2c7a4b!important;color:#fff!important;font-weight:800;border-radius:999px!important;padding:8px 18px!important;box-shadow:0 2px 6px rgba(44,122,75,.25)}
 .voicebtn.listening{border-color:#c62828!important;background:#c62828!important;color:#fff!important;animation:vpulse 1.1s infinite}
 @keyframes vpulse{0%,100%{opacity:1}50%{opacity:.72}}
@@ -720,7 +721,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v64</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v65</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10078,8 +10079,9 @@ function isBirthdayText(text){
 }
 function extractBirthdaySubject(text){
   var s=String(text||"").split(/\r?\n/)[0].trim();
-  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
-  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)/g,"");
+  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*(?:是|為)?\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
+  s=s.replace(/\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?\s*(?:國曆|陽曆|新曆|農曆|陰曆)/g,"");
+  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)(?:是|為)?/g,"");
   s=s.replace(/(?:生日|誕辰|慶生)/g,"");
   s=s.replace(/[，,、；;。\s]+/g," ").trim();
   if(!s)return "生日";
@@ -10091,16 +10093,19 @@ function parseBirthdayRules(text,fallbackDate){
   if(!isBirthdayText(s))return out;
   out.isBirthday=true;
   out.label=extractBirthdaySubject(s);
-  var reSolar=/(?:國曆|陽曆|新曆)\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ms;
-  while((ms=reSolar.exec(s))!==null){
-    var sm=parseInt(ms[1],10),sd=parseInt(ms[2],10);
-    if(sm>=1&&sm<=12&&sd>=1&&sd<=31)out.solar.push({m:sm,d:sd});
+  function pushUniq(arr,m,d,maxD){
+    if(m<1||m>12||d<1||d>maxD)return;
+    for(var i=0;i<arr.length;i++){if(arr[i].m===m&&arr[i].d===d)return;}
+    arr.push({m:m,d:d});
   }
-  var reLunar=/(?:農曆|陰曆)\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ml;
-  while((ml=reLunar.exec(s))!==null){
-    var lm=parseInt(ml[1],10),ld=parseInt(ml[2],10);
-    if(lm>=1&&lm<=12&&ld>=1&&ld<=30)out.lunar.push({m:lm,d:ld});
-  }
+  var reSolar1=/(?:國曆|陽曆|新曆)\s*(?:是|為)?\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ms;
+  while((ms=reSolar1.exec(s))!==null)pushUniq(out.solar,parseInt(ms[1],10),parseInt(ms[2],10),31);
+  var reSolar2=/(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?\s*(?:國曆|陽曆|新曆)/g,ms2;
+  while((ms2=reSolar2.exec(s))!==null)pushUniq(out.solar,parseInt(ms2[1],10),parseInt(ms2[2],10),31);
+  var reLunar1=/(?:農曆|陰曆)\s*(?:是|為)?\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ml;
+  while((ml=reLunar1.exec(s))!==null)pushUniq(out.lunar,parseInt(ml[1],10),parseInt(ml[2],10),30);
+  var reLunar2=/(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?\s*(?:農曆|陰曆)/g,ml2;
+  while((ml2=reLunar2.exec(s))!==null)pushUniq(out.lunar,parseInt(ml2[1],10),parseInt(ml2[2],10),30);
   if(!out.solar.length&&!out.lunar.length&&fallbackDate&&/^\d{4}-\d{2}-\d{2}$/.test(fallbackDate)){
     var p=parseYmd(fallbackDate);
     out.solar.push({m:p[1],d:p[2]});
