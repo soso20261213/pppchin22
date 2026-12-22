@@ -721,7 +721,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v67</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v68</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10077,15 +10077,24 @@ function icsEscape(s){
 function isBirthdayText(text){
   return /(?:生日|誕辰|慶生)/.test(String(text||""));
 }
+function extractBirthdayPerson(text){
+  var seg=String(text||"").split(/[\r\n；;]+/)[0].trim();
+  seg=seg.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*(?:是|為)?\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
+  seg=seg.replace(/\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?\s*(?:國曆|陽曆|新曆|農曆|陰曆)/g,"");
+  seg=seg.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)(?:是|為)?/g,"");
+  seg=seg.replace(/(?:生日|誕辰|慶生)/g,"");
+  seg=seg.replace(/[，,、；;。\s]+/g," ").trim();
+  if(!seg)return "";
+  return seg.split(/\s+/)[0].slice(0,20);
+}
 function extractBirthdaySubject(text){
-  var s=String(text||"").split(/\r?\n/)[0].trim();
-  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*(?:是|為)?\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
-  s=s.replace(/\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?\s*(?:國曆|陽曆|新曆|農曆|陰曆)/g,"");
-  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)(?:是|為)?/g,"");
-  s=s.replace(/(?:生日|誕辰|慶生)/g,"");
-  s=s.replace(/[，,、；;。\s]+/g," ").trim();
-  if(!s)return "生日";
-  return s.slice(0,30)+"生日";
+  var person=extractBirthdayPerson(text);
+  return person?(person+"生日"):"生日";
+}
+function fmtBirthdayTitle(person,kind,date){
+  var p=String(person||"").trim();
+  var base=p+(kind==="lunar"?"農曆生日":"國曆生日");
+  return (date&&date===TODAY)?("今天"+base):base;
 }
 function parseBirthdayRules(text,fallbackDate){
   var out={isBirthday:false,label:"",solar:[],lunar:[]};
@@ -10227,13 +10236,15 @@ function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
   var count=0;
   b.solar.forEach(function(sd){
     var ymd=nextSolarDateForMD(sd.m,sd.d);
+    var person=extractBirthdayPerson(text);
     var uid="wanwan-bday-s-"+sd.m+"-"+sd.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,24)+"@pppchin22";
     if(seen[uid])return;
     seen[uid]=true;
-    target.push({uid:uid,date:ymd,summary:b.label+"（國曆 "+sd.m+"/"+sd.d+"）",desc:rawDesc||text,rrule:"FREQ=YEARLY"});
+    target.push({uid:uid,date:ymd,summary:person+"國曆生日",desc:rawDesc||text,rrule:"FREQ=YEARLY"});
     count++;
   });
   b.lunar.forEach(function(ld){
+    var person=extractBirthdayPerson(text);
     var dates=lunarBirthdaySolarDates(ld.m,ld.d,BIRTHDAY_LUNAR_YEARS);
     dates.forEach(function(d){
       var uid="wanwan-bday-l-"+d.lunarYear+"-"+ld.m+"-"+ld.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,20)+"@pppchin22";
@@ -10243,8 +10254,8 @@ function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
       target.push({
         uid:uid,
         date:d.date,
-        summary:b.label+"（農曆 "+ld.m+"月"+ld.d+"日）",
-        desc:(rawDesc||text)+(noteTail?"\n"+noteTail:""),
+        summary:person+"農曆生日",
+        desc:(rawDesc||text)+"（農曆 "+ld.m+"月"+ld.d+"日）"+(noteTail?"\n"+noteTail:""),
         rrule:""
       });
       count++;
@@ -11230,10 +11241,12 @@ function schedRemindList(){
     noteSegs(n&&n.text).forEach(function(seg){
       var nb=parseBirthdayRules(seg,"");
       if(nb.isBirthday&&(nb.solar.length||nb.lunar.length)){
+        var np=extractBirthdayPerson(seg);
         nb.solar.forEach(function(sd){
+          var sDate=nextSolarDateForMD(sd.m,sd.d);
           extras.push({
-            date:nextSolarDateForMD(sd.m,sd.d),
-            name:nb.label+"（國曆"+sd.m+"/"+sd.d+"）",
+            date:sDate,
+            name:fmtBirthdayTitle(np,"solar",sDate),
             kind:"note",
             tag:"國曆生日",
             originDate:"",
@@ -11246,7 +11259,7 @@ function schedRemindList(){
           if(!ds.length)return;
           extras.push({
             date:ds[0].date,
-            name:nb.label+"（農曆"+ld.m+"/"+ld.d+"）",
+            name:fmtBirthdayTitle(np,"lunar",ds[0].date),
             kind:"note",
             tag:"農曆生日",
             originDate:"",
@@ -11265,14 +11278,16 @@ function schedRemindList(){
     if(f.noteId)return;
     var b=parseBirthdayRules(f.name,f.date);
     if(!b.isBirthday)return;
+    var bp=extractBirthdayPerson(f.name);
+    f.name=fmtBirthdayTitle(bp,"solar",f.date);
     b.lunar.forEach(function(ld){
       var ds=lunarBirthdaySolarDates(ld.m,ld.d,2).filter(function(x){return diffDays(TODAY,x.date)>=0;});
       if(!ds.length)return;
-      var k=ds[0].date+"|"+b.label+"|"+ld.m+"|"+ld.d;
+      var k=ds[0].date+"|"+bp+"|"+ld.m+"|"+ld.d;
       if(seenBase[k])return;seenBase[k]=1;
       extras.push({
         date:ds[0].date,
-        name:b.label+"（農曆"+ld.m+"/"+ld.d+"）",
+        name:fmtBirthdayTitle(bp,"lunar",ds[0].date),
         kind:"note",
         tag:"農曆生日",
         originDate:f.date,
