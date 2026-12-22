@@ -6,17 +6,17 @@
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#1F4E36",
-  "theme_color": "#1F4E36",
+  "background_color": "#127636",
+  "theme_color": "#127636",
   "icons": [
     {
-      "src": "icon.png?v=50",
+      "src": "icon.png?v=52",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "apple-touch-icon.png?v=50",
+      "src": "apple-touch-icon.png?v=52",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

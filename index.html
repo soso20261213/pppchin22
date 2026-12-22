@@ -22,14 +22,14 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.png?v=50" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=50" sizes="512x512">
+<link rel="icon" href="icon.png?v=52" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=52" sizes="512x512">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="丸記">
 <title>丸記</title>
 <meta name="description" content="丸記：排班、記事、台灣國定假日與寒暑假月曆。">
-<meta name="theme-color" content="#1F4E36">
+<meta name="theme-color" content="#127636">
 <style>
 :root{color-scheme:light dark;--bg:#faf5ec;--surface:#fffdf7;--text:#2e2118;--dim:#85735e;--border:#e7dbc4;--accent:#b42318;--on-accent:#fff;--gold:#9a6b12;--yi-bg:#f3e5c3;--yi-tx:#7a5410;--ji-bg:#f6e3e0;--ji-tx:#8c3a30;--hol-bg:#f9e8e5;--sch-winter:#1565c0;--sch-summer:#d84315;--sch-open:#2e7d32;--input-bg:#fff3d6;--input-border:#b7791f}
 @media (prefers-color-scheme:dark){:root{--bg:#17120e;--surface:#221b15;--text:#f3e9da;--dim:#ab987e;--border:#3b3023;--accent:#d64541;--gold:#d9b45c;--yi-bg:#3a2f14;--yi-tx:#e8c877;--ji-bg:#3a201c;--ji-tx:#e0a49c;--hol-bg:#33201c;--sch-winter:#64b5f6;--sch-summer:#ff8a65;--sch-open:#81c784;--input-bg:#33270f;--input-border:#d9b45c}}
@@ -46,14 +46,14 @@ h1{margin:0;padding:8px 12px 0;text-align:center;font-size:20px;letter-spacing:.
 .header-top{max-width:680px;margin:0 auto;padding:8px 10px 4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ht-left{display:flex;align-items:center;gap:8px;min-width:0}
 .ht-icon{width:38px;height:38px;border-radius:10px;display:block;flex-shrink:0;box-shadow:0 1px 4px rgba(31,78,54,.22)}
-.ht-title{font-size:18px;font-weight:800;color:#1F4E36;letter-spacing:.06em;white-space:nowrap}
-.ht-ver{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#e4efe8;color:#1F4E36;border:1px solid #b5cfc0;white-space:nowrap}
+.ht-title{font-size:18px;font-weight:800;color:#127636;letter-spacing:.06em;white-space:nowrap}
+.ht-ver{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:#e4f2e8;color:#127636;border:1px solid #b5d4be;white-space:nowrap}
 .ht-dogs{height:40px;width:auto;display:block;flex-shrink:0;margin-left:2px}
 .ht-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 .ht-btn{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;line-height:1.2}
 .ht-btn:hover{background:#f3ead9}
-.ht-btn-primary{background:#1F4E36;border-color:#1F4E36;color:#fff}
-.ht-btn-primary:hover{background:#183e2b}
+.ht-btn-primary{background:#127636;border-color:#127636;color:#fff}
+.ht-btn-primary:hover{background:#0e5c2a}
 @media(prefers-color-scheme:dark){.ht-title{color:#81c784}.ht-ver{background:#1f382a;color:#a8dbb5;border-color:#3b634b}.ht-btn-primary{background:#2c6e4b;border-color:#2c6e4b}}
 @media(min-width:900px){.ht-dogs{height:46px}.ht-icon{width:42px;height:42px}}
 @media(max-width:520px){.header-top{padding:6px 8px 2px;gap:6px}.ht-dogs{height:32px}.ht-actions{width:100%;justify-content:flex-start}.ht-btn{flex:1 1 0;padding:5px 4px;font-size:12px}}
@@ -720,7 +720,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon.png?v=50" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v51</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon.png?v=52" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v52</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13048,7 +13048,7 @@ render();
 loadAllPhotosFromIDB(function(){if(Object.keys(PHOTO_CACHE).length)render();});
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
-<div id="app-ver-pill" aria-label="版本" style="position:fixed;left:10px;bottom:10px;z-index:7999;padding:3px 8px;border-radius:999px;background:rgba(255,253,248,.88);border:1px solid rgba(110,95,75,.28);color:#5c5042;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none;font-family:ui-monospace,Consolas,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)">v51</div>
+<div id="app-ver-pill" aria-label="版本" style="position:fixed;left:10px;bottom:10px;z-index:7999;padding:3px 8px;border-radius:999px;background:rgba(255,253,248,.88);border:1px solid rgba(110,95,75,.28);color:#5c5042;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none;font-family:ui-monospace,Consolas,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)">v52</div>
 <style>@media print{#app-ver-pill{display:none!important}}</style>
 </body>
 </html>
