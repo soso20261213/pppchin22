@@ -550,8 +550,8 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-cond{text-align:center}
 .wx-hilo{font-size:13px;color:rgba(244,246,251,.82);margin:4px 0 12px}
 .wx-hilo span{margin:0 6px;color:rgba(255,255,255,.25)}
-.wx-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
-@media(min-width:640px){.wx-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.wx-shell{padding:16px}.wx-card{padding:14px}.wx-temp{font-size:64px}.wx-tab{padding:6px 14px;font-size:14px}}
+.wx-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+@media(min-width:640px){.wx-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.wx-shell{padding:16px}.wx-card{padding:14px}.wx-temp{font-size:64px}.wx-tab{padding:6px 14px;font-size:14px}}
 .wx-metric{display:flex;align-items:center;gap:8px;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 8px}
 .wx-mic{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.09);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
 .wx-metric>div:last-child{min-width:0}
@@ -720,7 +720,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v53</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v54</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -12170,9 +12170,9 @@ function weatherTabHtml(){
     html+='</div></div>';
     html+='<div class="wx-metrics">'+
       '<div class="wx-metric"><div class="wx-mic">🌡️</div><div><div class="k">體感溫度</div><div class="v">'+d.cur.feels+'°C</div></div></div>'+
-      '<div class="wx-metric"><div class="wx-mic">💧</div><div><div class="k">相對濕度</div><div class="v">'+d.cur.hum+'%</div></div></div>'+
-      '<div class="wx-metric"><div class="wx-mic">💨</div><div><div class="k">風速</div><div class="v">'+d.cur.wind+' km/h</div></div></div>'+
-      '<div class="wx-metric"><div class="wx-mic">'+(curSnow?"❄️":"🌧️")+'</div><div><div class="k">'+(curSnow?"降雪機率":"降雨機率")+'</div><div class="v">'+d.cur.prob+'%</div></div></div></div>';
+      '<div class="wx-metric"><div class="wx-mic">'+(curSnow?"❄️":"🌧️")+'</div><div><div class="k">'+(curSnow?"降雪機率":"降雨機率")+'</div><div class="v">'+d.cur.prob+'%</div></div></div>'+
+      '<div class="wx-metric"><div class="wx-mic">💨</div><div><div class="k">風速</div><div class="v">'+d.cur.wind+' km/h</div></div></div></div>';
+
   }else{html+='</div></div>';}
   if(d){
     var alerts=wxSevereAlerts(d);
@@ -12182,7 +12182,7 @@ function weatherTabHtml(){
     var hrTitle=selDate?(wxFmtDay(selDate)+"・逐時預報 (00:00–23:00)"):"未來 24 小時逐時預報";
     var hrList=selDate?((d.hourlyByDate&&d.hourlyByDate[selDate])||[]):d.hourly;
     html+='<section class="wx-card" id="wxHourlyCard"><div class="wx-subhead"><h3 style="font-size:16px">'+esc(hrTitle)+'</h3>'+(selDate?'<button type="button" class="wx-pill wx-backnow" data-wx="reset-day">回到現在</button>':'')+'</div>'+
-      (hrList.length?'<div class="wx-hourly" id="wxHourlyScroll">'+hrList.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">💧'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div>':'<p class="dim" style="margin:4px 0 0">此日期僅提供單日預報，無逐時資料。</p>')+'</section>';
+      (hrList.length?'<div class="wx-hourly" id="wxHourlyScroll">'+hrList.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?(isJpKr?'<div class="wx-hr-snow">❄️'+(wxIsSnow(h.code)||h.snow>0?'降雪':h.prob+'%')+'</div>':'<div class="wx-hr-snow">❄️'+h.prob+'%</div>'):'<div style="font-size:12px;color:#7dd3fc;font-weight:700">🌧️'+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div>':'<p class="dim" style="margin:4px 0 0">此日期僅提供單日預報，無逐時資料。</p>')+'</section>';
     var vis=d.daily.slice(0,10);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
     html+='<section class="wx-card"><div class="wx-subhead"><h3>10 日預報</h3></div>';
@@ -13048,7 +13048,7 @@ render();
 loadAllPhotosFromIDB(function(){if(Object.keys(PHOTO_CACHE).length)render();});
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
-<div id="app-ver-pill" aria-label="版本" style="position:fixed;left:10px;bottom:10px;z-index:7999;padding:3px 8px;border-radius:999px;background:rgba(255,253,248,.88);border:1px solid rgba(110,95,75,.28);color:#5c5042;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none;font-family:ui-monospace,Consolas,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)">v53</div>
+<div id="app-ver-pill" aria-label="版本" style="position:fixed;left:10px;bottom:10px;z-index:7999;padding:3px 8px;border-radius:999px;background:rgba(255,253,248,.88);border:1px solid rgba(110,95,75,.28);color:#5c5042;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none;font-family:ui-monospace,Consolas,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)">v54</div>
 <style>@media print{#app-ver-pill{display:none!important}}</style>
 </body>
 </html>
