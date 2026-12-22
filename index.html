@@ -720,7 +720,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v60</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v61</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10051,6 +10051,7 @@ function isBirthdayText(text){
 function extractBirthdaySubject(text){
   var s=String(text||"").split(/\r?\n/)[0].trim();
   s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
+  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)/g,"");
   s=s.replace(/(?:生日|誕辰|慶生)/g,"");
   s=s.replace(/[，,、；;。\s]+/g," ").trim();
   if(!s)return "生日";
@@ -10629,7 +10630,7 @@ function notesFeedHtml(){
     var cls="festrow favline"+(isPersonal?"":isSchool?" schoolline":" festline");
     var mark=isPersonal?'<span class="feedtag note">記事</span>':isSchool?'<span class="feedtag school">寒暑假</span>':'<span class="feedtag fest">節日</span>';
     var phTag=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
-    var actAttr=isPersonal?('data-action="note-detail" data-date="'+f.date+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
+    var actAttr=isPersonal?('data-action="note-detail" data-date="'+(f.originDate||f.date)+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
     return '<div class="'+cls+'"><button type="button" class="main" '+actAttr+' aria-label="看 '+esc(f.name)+' '+prettyDate(f.date)+' 詳情">'+
       mark+'<b class="favtitle">'+esc(f.name)+'</b>'+phTag+' '+
       '<span class="favdate">'+p[0]+"/"+p[1]+"/"+p[2]+" 週"+WEEK[weekdayOf(f.date)]+'</span> '+
@@ -11121,6 +11122,40 @@ function schedRemindList(){
       list.push({date:TODAY,name:seg,kind:"note",tag:"記事",noteId:n.id,photoCount:npc});
     });
   });
+  var extras=[];
+  list.forEach(function(f){
+    if(f.kind!=="fav"&&f.kind!=="note")return;
+    var b=parseBirthdayRules(f.name,f.noteId?"":f.date);
+    if(!b.isBirthday)return;
+    b.lunar.forEach(function(ld){
+      var ds=lunarBirthdaySolarDates(ld.m,ld.d,2).filter(function(x){return diffDays(TODAY,x.date)>=0;});
+      if(!ds.length)return;
+      extras.push({
+        date:ds[0].date,
+        name:b.label+"（農曆"+ld.m+"/"+ld.d+"）",
+        kind:"note",
+        tag:"農曆生日",
+        originDate:f.noteId?"":f.date,
+        noteId:f.noteId||"",
+        photoCount:f.photoCount||0
+      });
+    });
+    if(f.noteId){
+      b.solar.forEach(function(sd){
+        var sDate=nextSolarDateForMD(sd.m,sd.d);
+        extras.push({
+          date:sDate,
+          name:b.label+"（國曆"+sd.m+"/"+sd.d+"）",
+          kind:"note",
+          tag:"國曆生日",
+          originDate:"",
+          noteId:f.noteId,
+          photoCount:f.photoCount||0
+        });
+      });
+    }
+  });
+  if(extras.length)list=list.concat(extras);
   list.sort(function(a,b){
     if(a.date!==b.date)return a.date<b.date?-1:1;
     return a.name<b.name?-1:a.name>b.name?1:0;
@@ -11142,7 +11177,7 @@ function schedRemindCard(f){
   var cardCls="special "+(isP?"sr-note":isS?"sr-school":"sr-fest");
   var tag='<span class="kindtag '+tagCls+'">'+tagText+'</span>';
   var ph=f.photoCount?' <span class="phototag">📷 '+f.photoCount+'</span>':'';
-  var actAttr=isP?('data-action="note-detail" data-date="'+f.date+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
+  var actAttr=isP?('data-action="note-detail" data-date="'+(f.originDate||f.date)+'"'+(f.noteId?' data-value="'+esc(f.noteId)+'"':'')):('data-action="pick" data-date="'+f.date+'"');
   return '<button type="button" class="'+cardCls+'" '+actAttr+' aria-label="看'+esc(tagText+"："+f.name)+' '+f.date+' 詳情">'+tag+'<b>'+esc(f.name)+ph+'</b><span class="remindmeta"><span>'+p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(f.date)]+'）</span><span class="cd">'+cd+'</span></span></button>';
 }
 function schedRemindHtml(){
