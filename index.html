@@ -10371,12 +10371,12 @@ function datedNotesHtml(){
     }).join("")+'</section>';
 }
 function backupCardHtml(){
-  return '<details class="card" style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家與備份（從肉丸天書同步／匯出還原）</summary>'+
-    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；若換手機或使用 iPhone 主畫面捷徑，可用下方備份檔搬移。</p>'+
+  return '<details class="card" open style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家與 JSON 備份（從肉丸天書同步／匯出還原）</summary>'+
+    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；換手機或移除重裝前，請先點「匯出 JSON 備份」。</p>'+
     '<div class="notebtns" style="flex-wrap:wrap">'+
+    '<button type="button" data-action="export-backup" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">📤 匯出 JSON 備份</button>'+
+    '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入 JSON 備份<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
     '<button type="button" data-action="import-from-rouwan">📥 從肉丸天書重新複製一份</button>'+
-    '<button type="button" data-action="export-backup">📤 匯出備份檔</button>'+
-    '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入備份檔<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
     '</div></details>';
 }
 /* 記事頁清單（2026-12-20 使用者）：預設只列一個月內，其他按「展開」往下延伸；
