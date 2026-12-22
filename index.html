@@ -720,7 +720,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v63</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v64</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10033,13 +10033,41 @@ function parseCreatedYmd(s){
   if(!m)return TODAY;
   return m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2);
 }
-function gcalAllDayUrl(date,title,details,recurYearly){
+function parseCnNum(tok){
+  var t=String(tok||"").trim();
+  if(!t)return 0;
+  if(/^\d+$/.test(t))return parseInt(t,10);
+  var map={"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+  if(map[t])return map[t];
+  if(t.length===2&&t.charAt(0)==="十"&&map[t.charAt(1)])return 10+map[t.charAt(1)];
+  if(t.length===2&&map[t.charAt(0)]&&t.charAt(1)==="十")return map[t.charAt(0)]*10;
+  return 0;
+}
+function parseRepeatRule(text){
+  var s=String(text||"");
+  if(/每半年/.test(s))return {rrule:"FREQ=MONTHLY;INTERVAL=6",label:"每半年循環"};
+  var my=s.match(/每\s*(\d{1,2}|[一二兩三四五六七八九十]+)\s*年/);
+  if(my){
+    var ny=parseCnNum(my[1]);
+    if(ny>=1&&ny<=50)return {rrule:ny===1?"FREQ=YEARLY":"FREQ=YEARLY;INTERVAL="+ny,label:ny===1?"每年循環":"每 "+ny+" 年循環"};
+  }
+  if(/每年/.test(s))return {rrule:"FREQ=YEARLY",label:"每年循環"};
+  var mm=s.match(/每\s*(\d{1,2}|[一二兩三四五六七八九十]+)\s*個?月/);
+  if(mm){
+    var nm=parseCnNum(mm[1]);
+    if(nm>=1&&nm<=24)return {rrule:nm===1?"FREQ=MONTHLY":"FREQ=MONTHLY;INTERVAL="+nm,label:nm===1?"每月循環":"每 "+nm+" 個月循環"};
+  }
+  if(/每月/.test(s))return {rrule:"FREQ=MONTHLY",label:"每月循環"};
+  return null;
+}
+function gcalAllDayUrl(date,title,details,rrule){
   var start=gcalDateCompact(date);
   var end=gcalDateCompact(addDays(date,1));
+  var rr=rrule===true?"FREQ=YEARLY":(typeof rrule==="string"?rrule:"");
   var q="action=TEMPLATE&text="+encodeURIComponent(String(title||"丸記記事").slice(0,120))
     +"&dates="+start+"/"+end
     +(details?"&details="+encodeURIComponent(String(details)):"")
-    +(recurYearly?"&recur="+encodeURIComponent("RRULE:FREQ=YEARLY"):"");
+    +(rr?"&recur="+encodeURIComponent("RRULE:"+rr):"");
   return "https://calendar.google.com/calendar/render?"+q;
 }
 function icsEscape(s){
@@ -10233,7 +10261,8 @@ function collectCalendarEntries(){
       var uid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
       if(!seen[uid]){
         seen[uid]=true;
-        events.push({uid:uid,date:date,summary:summary,desc:desc,rrule:""});
+        var rr=parseRepeatRule(fullText);
+        events.push({uid:uid,date:date,summary:summary,desc:desc,rrule:rr?rr.rrule:""});
       }
     }
   });
@@ -10242,6 +10271,17 @@ function collectCalendarEntries(){
     var b=parseBirthdayRules(n.text,"");
     if(b.isBirthday&&(b.solar.length||b.lunar.length)){
       bdayCount+=pushBirthdayEvents(events,seen,n.text,"",n.text);
+    }else{
+      var nr=parseRepeatRule(n.text);
+      if(nr){
+        var nDate=parseCreatedYmd(n.created);
+        var nSum=String(n.text).split(/\r?\n/)[0].trim().slice(0,80)||"丸記提醒";
+        var nUid="wanwan-rep-"+String(n.id||gcalDateCompact(nDate)).replace(/[^a-zA-Z0-9]/g,"")+"@pppchin22";
+        if(!seen[nUid]){
+          seen[nUid]=true;
+          events.push({uid:nUid,date:nDate,summary:nSum,desc:n.text,rrule:nr.rrule});
+        }
+      }
     }
   });
   return {events:events,bdayCount:bdayCount};
@@ -10258,16 +10298,19 @@ function noteDetailSheetHtml(){
     var nb=parseBirthdayRules(found.text||"","");
     var nHasSolar=nb.solar.length>0;
     var nHasLunar=nb.lunar.length>0;
+    var nRep=(!nHasSolar&&!nHasLunar)?parseRepeatRule(found.text||""):null;
     var nGcalDate=nHasSolar?nextSolarDateForMD(nb.solar[0].m,nb.solar[0].d):nDate;
     var nGcalTitle=nHasSolar?(nb.label+"（國曆 "+nb.solar[0].m+"/"+nb.solar[0].d+"）"):nFirst;
-    var nGcal=gcalAllDayUrl(nGcalDate,nGcalTitle,found.text||"",nHasSolar);
+    var nRrule=nHasSolar?"FREQ=YEARLY":(nRep?nRep.rrule:"");
+    var nGcal=gcalAllDayUrl(nGcalDate,nGcalTitle,found.text||"",nRrule);
+    var nBtnLabel=nHasSolar?'📅 加到 Google 日曆（每年循環）':(nRep?'📅 加到 Google 日曆（'+nRep.label+'）':'📅 加到 Google 日曆');
     return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
       '<h2>📝 記事詳情</h2>'+
-      (found.created?'<p class="dim" style="margin:0 0 8px;font-size:15px">建立日期：'+esc(found.created)+'</p>':'')+
+      (found.created?'<p class="dim" style="margin:0 0 8px;font-size:15px">建立日期：'+esc(found.created)+(nRep?'・🔁 '+esc(nRep.label):'')+'</p>':'')+
       '<p style="margin:6px 0;font-size:19px;line-height:1.7;word-break:break-word">'+esc(found.text).replace(/\n/g,"<br>")+'</p>'+
       (nph.length?'<label style="margin-top:12px">📎 附件照片（'+nph.length+' 張，點圖放大）</label>'+photoThumbsHtml(nph,"",true):'')+
       '<div class="btns">'+
-      '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(nGcal)+'" target="_blank" rel="noopener">'+(nHasSolar?'📅 加到 Google 日曆（每年循環）':'📅 加到 Google 日曆')+'</a>'+
+      '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(nGcal)+'" target="_blank" rel="noopener">'+nBtnLabel+'</a>'+
       (nHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-value="'+esc(found.id)+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
       '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯</button>'+
       '<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="note-detail-delete-note" data-value="'+esc(found.id)+'">刪除</button>'+
@@ -10282,19 +10325,22 @@ function noteDetailSheetHtml(){
   var db=parseBirthdayRules(fullTxt,date);
   var dHasLunar=db.lunar.length>0;
   var dSolarRecur=db.isBirthday&&!dHasLunar;
+  var dRep=(!db.isBirthday)?parseRepeatRule(fullTxt):null;
   var gcalTitle=title||(body?body.split(/\r?\n/)[0].trim():"丸記記事");
   var gcalDate=date;
   if(db.solar.length){gcalDate=nextSolarDateForMD(db.solar[0].m,db.solar[0].d);gcalTitle=db.label+"（國曆 "+db.solar[0].m+"/"+db.solar[0].d+"）";}
-  var gcalUrl=gcalAllDayUrl(gcalDate,gcalTitle,body||"",dSolarRecur||db.solar.length>0);
+  var dRrule=(dSolarRecur||db.solar.length>0)?"FREQ=YEARLY":(dRep?dRep.rrule:"");
+  var gcalUrl=gcalAllDayUrl(gcalDate,gcalTitle,body||"",dRrule);
+  var dBtnLabel=(dSolarRecur||db.solar.length>0)?'📅 加到 Google 日曆（每年循環）':(dRep?'📅 加到 Google 日曆（'+dRep.label+'）':'📅 加到 Google 日曆');
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
     '<h2>📝 '+prettyDate(date)+'</h2>'+
-    '<p class="dim" style="margin:0 0 8px;font-size:16px">'+countdownText(date)+'</p>'+
+    '<p class="dim" style="margin:0 0 8px;font-size:16px">'+countdownText(date)+(dRep?'・🔁 '+esc(dRep.label):'')+'</p>'+
     (title?'<p style="margin:6px 0;font-size:19px;font-weight:700;color:var(--accent)">★ '+esc(title)+'</p>':'')+
     (body&&body!==title?'<p style="margin:6px 0;font-size:18px;line-height:1.7;word-break:break-word">'+esc(body).replace(/\n/g,"<br>")+'</p>':'')+
     (!title&&!body&&dph.length?'<p style="margin:6px 0;font-size:18px">📷 照片記事</p>':'')+
     (dph.length?'<label style="margin-top:12px">📎 附件照片（'+dph.length+' 張，點圖放大）</label>'+photoThumbsHtml(dph,"",true):'<p class="small dim" style="margin:10px 0 0">目前沒有附件照片，可按下方「編輯／加照片」補上。</p>')+
     '<div class="btns">'+
-    '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+(dSolarRecur||db.solar.length>0?'📅 加到 Google 日曆（每年循環）':'📅 加到 Google 日曆')+'</a>'+
+    '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+dBtnLabel+'</a>'+
     (dHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-date="'+date+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
     '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯</button>'+
     '<button type="button" class="ghost" data-action="note-detail-pick" data-date="'+date+'">📅 看這天</button>'+
@@ -10309,7 +10355,15 @@ function voiceQuickSheetHtml(){
   var tmr=addDays(TODAY,1);
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音記事"><div class="favsheet">'+
     '<h2>🎤 語音記事</h2>'+
-    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完會自動辨識日期（明天、後天、下週幾、幾月幾號），也可附加拍照或相簿照片。</p>'+
+    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完會自動辨識日期與循環規則（生日每年循環、農曆生日展開20年、「每三年／每3個月／每年／每月」自動循環），也可附加照片。</p>'+
+    '<div class="vq-chips" style="margin:0 0 8px">'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO國曆2月5日生日">🎂 國曆生日</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO農曆12月26日生日">🌙 農曆生日(20年)</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO國曆2月5日生日，農曆12月26日生日">🎂 國農雙生日</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="每三年領____元">💰 每3年領錢</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="每年固定____">🔁 每年循環</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="每月固定____">🗓 每月循環</button>'+
+    '</div>'+
     '<textarea id="voiceQuickInput" rows="3" maxlength="1000" placeholder="按下方「🎤 語音輸入」開始講話，也可以手動修改…">'+esc(vq.text||"")+'</textarea>'+
     voiceStatusHtml("voiceQuickInput")+
     '<label style="margin-top:12px">📎 附件照片（拍照上傳或選相簿，電腦可 Ctrl+V 貼圖）</label>'+
@@ -13220,6 +13274,14 @@ document.addEventListener("click",function(e){
     state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
     state.notice=ok?"已從肉丸天書重新複製一份排班與記事（肉丸天書原資料仍保留）。":"這台裝置的瀏覽器目前沒有找到肉丸天書的資料，請改用備份檔匯入。";
     render();
+  }
+  else if(a==="voice-quick-tpl"){
+    var tpl=btn.getAttribute("data-tpl")||"";
+    if(state.voiceQuick){
+      state.voiceQuick.text=tpl;
+      render();
+      setTimeout(function(){var el=document.getElementById("voiceQuickInput");if(el){el.focus();try{el.setSelectionRange(0,el.value.length);}catch(e){}}},30);
+    }
   }
   else if(a==="export-single-lunar-ics"){
     try{
