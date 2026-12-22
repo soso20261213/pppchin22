@@ -614,6 +614,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-ap-name{font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wx-ap-right{flex:0 0 auto;text-align:right;font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
 </style>
+<meta name="app-version" content="v49">
 </head>
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
@@ -13033,5 +13034,7 @@ render();
 loadAllPhotosFromIDB(function(){if(Object.keys(PHOTO_CACHE).length)render();});
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+<div id="app-ver-pill" aria-label="版本" style="position:fixed;left:10px;bottom:10px;z-index:7999;padding:3px 8px;border-radius:999px;background:rgba(255,253,248,.88);border:1px solid rgba(110,95,75,.28);color:#5c5042;font-size:11px;font-weight:700;letter-spacing:.3px;pointer-events:none;font-family:ui-monospace,Consolas,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.08)">v49</div>
+<style>@media print{#app-ver-pill{display:none!important}}</style>
 </body>
 </html>
