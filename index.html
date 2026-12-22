@@ -721,7 +721,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v65</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v66</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -11203,44 +11203,62 @@ function schedRemindList(){
     var pc=dayPhotosOf(date).length;
     if(pc&&!favNoteOf(date)&&!dayNoteOf(date))list.push({date:date,name:"📷 照片記事",kind:"note",tag:"記事",photoCount:pc});
   });
+  var extras=[];
   (state.notes||[]).forEach(function(n){
     var npc=Array.isArray(n&&n.photos)?n.photos.length:0;
     noteSegs(n&&n.text).forEach(function(seg){
-      list.push({date:TODAY,name:seg,kind:"note",tag:"記事",noteId:n.id,photoCount:npc});
+      var nb=parseBirthdayRules(seg,"");
+      if(nb.isBirthday&&(nb.solar.length||nb.lunar.length)){
+        nb.solar.forEach(function(sd){
+          extras.push({
+            date:nextSolarDateForMD(sd.m,sd.d),
+            name:nb.label+"（國曆"+sd.m+"/"+sd.d+"）",
+            kind:"note",
+            tag:"國曆生日",
+            originDate:"",
+            noteId:n.id,
+            photoCount:npc
+          });
+        });
+        nb.lunar.forEach(function(ld){
+          var ds=lunarBirthdaySolarDates(ld.m,ld.d,2).filter(function(x){return diffDays(TODAY,x.date)>=0;});
+          if(!ds.length)return;
+          extras.push({
+            date:ds[0].date,
+            name:nb.label+"（農曆"+ld.m+"/"+ld.d+"）",
+            kind:"note",
+            tag:"農曆生日",
+            originDate:"",
+            noteId:n.id,
+            photoCount:npc
+          });
+        });
+      }else{
+        list.push({date:TODAY,name:seg,kind:"note",tag:"記事",noteId:n.id,photoCount:npc});
+      }
     });
   });
-  var extras=[];
+  var seenBase={};
   list.forEach(function(f){
     if(f.kind!=="fav"&&f.kind!=="note")return;
-    var b=parseBirthdayRules(f.name,f.noteId?"":f.date);
+    if(f.noteId)return;
+    var b=parseBirthdayRules(f.name,f.date);
     if(!b.isBirthday)return;
     b.lunar.forEach(function(ld){
       var ds=lunarBirthdaySolarDates(ld.m,ld.d,2).filter(function(x){return diffDays(TODAY,x.date)>=0;});
       if(!ds.length)return;
+      var k=ds[0].date+"|"+b.label+"|"+ld.m+"|"+ld.d;
+      if(seenBase[k])return;seenBase[k]=1;
       extras.push({
         date:ds[0].date,
         name:b.label+"（農曆"+ld.m+"/"+ld.d+"）",
         kind:"note",
         tag:"農曆生日",
-        originDate:f.noteId?"":f.date,
-        noteId:f.noteId||"",
+        originDate:f.date,
+        noteId:"",
         photoCount:f.photoCount||0
       });
     });
-    if(f.noteId){
-      b.solar.forEach(function(sd){
-        var sDate=nextSolarDateForMD(sd.m,sd.d);
-        extras.push({
-          date:sDate,
-          name:b.label+"（國曆"+sd.m+"/"+sd.d+"）",
-          kind:"note",
-          tag:"國曆生日",
-          originDate:"",
-          noteId:f.noteId,
-          photoCount:f.photoCount||0
-        });
-      });
-    }
   });
   if(extras.length)list=list.concat(extras);
   list.sort(function(a,b){
