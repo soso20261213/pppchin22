@@ -1,8 +1,8 @@
 {
-  "name": "丸丸記事",
-  "short_name": "丸丸記事",
+  "name": "丸記",
+  "short_name": "丸記",
   "lang": "zh-Hant",
-  "description": "丸丸記事：排班、記事、台灣國定假日與寒暑假月曆",
+  "description": "丸記：排班、記事、台灣國定假日與寒暑假月曆",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

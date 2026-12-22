@@ -26,9 +26,9 @@ html:not(.xian-gate-locked) #xian-gate{display:none!important;}
 <link rel="apple-touch-icon" href="icon.svg?v=4">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="丸丸記事">
-<title>丸丸記事</title>
-<meta name="description" content="丸丸記事：排班、記事、台灣國定假日與寒暑假月曆。">
+<meta name="apple-mobile-web-app-title" content="丸記">
+<title>丸記</title>
+<meta name="description" content="丸記：排班、記事、台灣國定假日與寒暑假月曆。">
 <meta name="theme-color" content="#2c7a4b">
 <style>
 :root{color-scheme:light dark;--bg:#faf5ec;--surface:#fffdf7;--text:#2e2118;--dim:#85735e;--border:#e7dbc4;--accent:#b42318;--on-accent:#fff;--gold:#9a6b12;--yi-bg:#f3e5c3;--yi-tx:#7a5410;--ji-bg:#f6e3e0;--ji-tx:#8c3a30;--hol-bg:#f9e8e5;--sch-winter:#1565c0;--sch-summer:#d84315;--sch-open:#2e7d32;--input-bg:#fff3d6;--input-border:#b7791f}
@@ -618,7 +618,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
   <form class="xian-gate-card" id="xian-gate-form" autocomplete="off">
-    <h1>丸丸記事</h1>
+    <h1>丸記</h1>
     <p>輸入一次，這台裝置會記住</p>
     <input id="xian-gate-input" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="密碼" placeholder="密碼">
     <button type="submit">進入</button>
@@ -12925,7 +12925,7 @@ document.addEventListener("click",function(e){
   else if(a==="holiday"){state.finder.holiday=val;state.finder.searched=false;render();}
   else if(a==="search"){state.finder.searched=true;render();}
   else if(a==="import-from-rouwan"){
-    if(!confirm("確定要從本機「肉丸天書」重新複製排班與記事過來嗎？這會覆蓋丸丸記事目前資料，但不會影響肉丸天書。"))return;
+    if(!confirm("確定要從本機「肉丸天書」重新複製排班與記事過來嗎？這會覆蓋丸記目前資料，但不會影響肉丸天書。"))return;
     var ok=seedFromRouwanOnce(true);
     state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
     state.notice=ok?"已從肉丸天書重新複製一份排班與記事（肉丸天書原資料仍保留）。":"這台裝置的瀏覽器目前沒有找到肉丸天書的資料，請改用備份檔匯入。";
@@ -12937,10 +12937,10 @@ document.addEventListener("click",function(e){
       var blob=new Blob([payload],{type:"application/json;charset=utf-8"});
       var url=URL.createObjectURL(blob);
       var link=document.createElement("a");
-      link.href=url;link.download="丸丸記事備份-"+TODAY+".json";
+      link.href=url;link.download="丸記備份-"+TODAY+".json";
       document.body.appendChild(link);link.click();document.body.removeChild(link);
       setTimeout(function(){URL.revokeObjectURL(url);},1000);
-      state.notice="已下載備份檔：丸丸記事備份-"+TODAY+".json";
+      state.notice="已下載備份檔：丸記備份-"+TODAY+".json";
     }catch(ex){state.notice="匯出失敗，請稍後再試。";}
     render();
   }
