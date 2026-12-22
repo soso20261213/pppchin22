@@ -720,7 +720,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v58</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v60</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10026,6 +10026,197 @@ function photoViewerHtml(){
     '<a class="dl" href="'+src+'" download="記事照片-'+TODAY+'.jpg">💾 下載圖片</a>'+
     '<button type="button" class="cl" data-action="photo-view-close">關閉</button></div></div>';
 }
+var BIRTHDAY_LUNAR_YEARS=20;
+function gcalDateCompact(ymd){return String(ymd||"").replace(/-/g,"");}
+function parseCreatedYmd(s){
+  var m=String(s||"").match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+  if(!m)return TODAY;
+  return m[1]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[3]).slice(-2);
+}
+function gcalAllDayUrl(date,title,details,recurYearly){
+  var start=gcalDateCompact(date);
+  var end=gcalDateCompact(addDays(date,1));
+  var q="action=TEMPLATE&text="+encodeURIComponent(String(title||"丸記記事").slice(0,120))
+    +"&dates="+start+"/"+end
+    +(details?"&details="+encodeURIComponent(String(details)):"")
+    +(recurYearly?"&recur="+encodeURIComponent("RRULE:FREQ=YEARLY"):"");
+  return "https://calendar.google.com/calendar/render?"+q;
+}
+function icsEscape(s){
+  return String(s||"").replace(/\\/g,"\\\\").replace(/\r?\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+}
+function isBirthdayText(text){
+  return /(?:生日|誕辰|慶生)/.test(String(text||""));
+}
+function extractBirthdaySubject(text){
+  var s=String(text||"").split(/\r?\n/)[0].trim();
+  s=s.replace(/(?:國曆|陽曆|新曆|農曆|陰曆)\s*\d{1,2}\s*[月\/\-]\s*\d{1,2}\s*[日號]?/g,"");
+  s=s.replace(/(?:生日|誕辰|慶生)/g,"");
+  s=s.replace(/[，,、；;。\s]+/g," ").trim();
+  if(!s)return "生日";
+  return s.slice(0,30)+"生日";
+}
+function parseBirthdayRules(text,fallbackDate){
+  var out={isBirthday:false,label:"",solar:[],lunar:[]};
+  var s=String(text||"");
+  if(!isBirthdayText(s))return out;
+  out.isBirthday=true;
+  out.label=extractBirthdaySubject(s);
+  var reSolar=/(?:國曆|陽曆|新曆)\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ms;
+  while((ms=reSolar.exec(s))!==null){
+    var sm=parseInt(ms[1],10),sd=parseInt(ms[2],10);
+    if(sm>=1&&sm<=12&&sd>=1&&sd<=31)out.solar.push({m:sm,d:sd});
+  }
+  var reLunar=/(?:農曆|陰曆)\s*(\d{1,2})\s*[月\/\-]\s*(\d{1,2})\s*[日號]?/g,ml;
+  while((ml=reLunar.exec(s))!==null){
+    var lm=parseInt(ml[1],10),ld=parseInt(ml[2],10);
+    if(lm>=1&&lm<=12&&ld>=1&&ld<=30)out.lunar.push({m:lm,d:ld});
+  }
+  if(!out.solar.length&&!out.lunar.length&&fallbackDate&&/^\d{4}-\d{2}-\d{2}$/.test(fallbackDate)){
+    var p=parseYmd(fallbackDate);
+    out.solar.push({m:p[1],d:p[2]});
+  }
+  return out;
+}
+function nextSolarDateForMD(m,d){
+  var p=parseYmd(TODAY);
+  var y=p[0];
+  var cand=y+"-"+("0"+m).slice(-2)+"-"+("0"+d).slice(-2);
+  if(cand<TODAY)cand=(y+1)+"-"+("0"+m).slice(-2)+"-"+("0"+d).slice(-2);
+  return cand;
+}
+function lunarBirthdaySolarDates(lunarM,lunarD,years){
+  var n=years||BIRTHDAY_LUNAR_YEARS;
+  var p=parseYmd(TODAY);
+  var startY=p[0];
+  try{startY=Solar.fromYmd(p[0],p[1],p[2]).getLunar().getYear();}catch(e){}
+  var res=[];
+  for(var i=0;i<n;i++){
+    var ly=startY+i;
+    var ymd="";
+    var usedDay=lunarD;
+    try{
+      ymd=Lunar.fromYmd(ly,lunarM,lunarD).getSolar().toYmd();
+    }catch(e1){
+      if(lunarD===30){
+        try{usedDay=29;ymd=Lunar.fromYmd(ly,lunarM,29).getSolar().toYmd();}catch(e2){}
+      }
+    }
+    if(ymd&&/^\d{4}-\d{2}-\d{2}$/.test(ymd)){
+      res.push({date:ymd,lunarYear:ly,lunarM:lunarM,lunarD:usedDay});
+    }
+  }
+  return res;
+}
+function downloadIcsEvents(events,filename,noticeMsg){
+  var stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
+  var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//wanwan-notes//pppchin22//ZH-HANT","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:丸記記事"];
+  events.forEach(function(e){
+    var dtStart=gcalDateCompact(e.date);
+    var dtEnd=gcalDateCompact(addDays(e.date,1));
+    lines.push("BEGIN:VEVENT");
+    lines.push("UID:"+(e.uid||("wanwan-"+dtStart+"@pppchin22")));
+    lines.push("DTSTAMP:"+stamp);
+    lines.push("DTSTART;VALUE=DATE:"+dtStart);
+    lines.push("DTEND;VALUE=DATE:"+dtEnd);
+    if(e.rrule)lines.push("RRULE:"+e.rrule);
+    lines.push("SUMMARY:"+icsEscape(e.summary));
+    if(e.desc)lines.push("DESCRIPTION:"+icsEscape(e.desc));
+    lines.push("BEGIN:VALARM");
+    lines.push("ACTION:DISPLAY");
+    lines.push("DESCRIPTION:"+icsEscape(e.summary));
+    lines.push("TRIGGER;RELATED=START:PT9H");
+    lines.push("END:VALARM");
+    lines.push("END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  var blob=new Blob([lines.join("\r\n")],{type:"text/calendar;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement("a");
+  link.href=url;link.download=filename;
+  document.body.appendChild(link);link.click();document.body.removeChild(link);
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  state.notice=noticeMsg;
+}
+function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
+  var b=parseBirthdayRules(text,fallbackDate);
+  if(!b.isBirthday)return 0;
+  var count=0;
+  b.solar.forEach(function(sd){
+    var ymd=nextSolarDateForMD(sd.m,sd.d);
+    var uid="wanwan-bday-s-"+sd.m+"-"+sd.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,24)+"@pppchin22";
+    if(seen[uid])return;
+    seen[uid]=true;
+    target.push({uid:uid,date:ymd,summary:b.label+"（國曆 "+sd.m+"/"+sd.d+"）",desc:rawDesc||text,rrule:"FREQ=YEARLY"});
+    count++;
+  });
+  b.lunar.forEach(function(ld){
+    var dates=lunarBirthdaySolarDates(ld.m,ld.d,BIRTHDAY_LUNAR_YEARS);
+    dates.forEach(function(d){
+      var uid="wanwan-bday-l-"+d.lunarYear+"-"+ld.m+"-"+ld.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,20)+"@pppchin22";
+      if(seen[uid])return;
+      seen[uid]=true;
+      var noteTail=d.lunarD!==ld.d?"（當年該月無三十，改為廿九）":"";
+      target.push({
+        uid:uid,
+        date:d.date,
+        summary:b.label+"（農曆 "+ld.m+"月"+ld.d+"日）",
+        desc:(rawDesc||text)+(noteTail?"\n"+noteTail:""),
+        rrule:""
+      });
+      count++;
+    });
+  });
+  return count;
+}
+function collectCalendarEntries(){
+  var map={};
+  function add(date,title,body){
+    if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
+    var t=String(title||"").trim();
+    var b=String(body||"").trim();
+    if(!t&&!b)return;
+    if(!map[date])map[date]={date:date,titles:[],bodies:[]};
+    if(t&&map[date].titles.indexOf(t)<0)map[date].titles.push(t);
+    if(b&&b!==t&&map[date].bodies.indexOf(b)<0)map[date].bodies.push(b);
+  }
+  (state.favs||[]).forEach(function(f){
+    if(f&&f.date)add(f.date,favTitle(f)||"收藏的日子",dayNoteOf(f.date));
+  });
+  var dn=(state.sched&&state.sched.dayNotes)||{};
+  Object.keys(dn).forEach(function(date){
+    var txt=String(dn[date]||"").trim();
+    if(!txt)return;
+    var first=txt.split(/\r?\n/)[0].trim().slice(0,60);
+    add(date,first||"排班記事",txt);
+  });
+  var events=[];
+  var seen={};
+  var bdayCount=0;
+  Object.keys(map).sort().forEach(function(date){
+    var e=map[date];
+    var summary=e.titles.length?e.titles.join(" / "):"丸記記事";
+    var desc=e.bodies.join("\n\n");
+    var fullText=summary+(desc?"\n"+desc:"");
+    if(isBirthdayText(fullText)){
+      bdayCount+=pushBirthdayEvents(events,seen,fullText,date,desc||summary);
+    }else{
+      var uid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
+      if(!seen[uid]){
+        seen[uid]=true;
+        events.push({uid:uid,date:date,summary:summary,desc:desc,rrule:""});
+      }
+    }
+  });
+  (state.notes||[]).forEach(function(n){
+    if(!n||typeof n.text!=="string")return;
+    var b=parseBirthdayRules(n.text,"");
+    if(b.isBirthday&&(b.solar.length||b.lunar.length)){
+      bdayCount+=pushBirthdayEvents(events,seen,n.text,"",n.text);
+    }
+  });
+  return {events:events,bdayCount:bdayCount};
+}
 function noteDetailSheetHtml(){
   if(!state.noteDetail)return "";
   var d=state.noteDetail;
@@ -10033,12 +10224,22 @@ function noteDetailSheetHtml(){
     var found=null;(state.notes||[]).forEach(function(n){if(n&&n.id===d.noteId)found=n;});
     if(!found)return "";
     var nph=Array.isArray(found.photos)?found.photos:[];
+    var nDate=parseCreatedYmd(found.created);
+    var nFirst=String(found.text||"").split(/\r?\n/)[0].trim()||"丸記記事";
+    var nb=parseBirthdayRules(found.text||"","");
+    var nHasSolar=nb.solar.length>0;
+    var nHasLunar=nb.lunar.length>0;
+    var nGcalDate=nHasSolar?nextSolarDateForMD(nb.solar[0].m,nb.solar[0].d):nDate;
+    var nGcalTitle=nHasSolar?(nb.label+"（國曆 "+nb.solar[0].m+"/"+nb.solar[0].d+"）"):nFirst;
+    var nGcal=gcalAllDayUrl(nGcalDate,nGcalTitle,found.text||"",nHasSolar);
     return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
       '<h2>📝 記事詳情</h2>'+
       (found.created?'<p class="dim" style="margin:0 0 8px;font-size:15px">建立日期：'+esc(found.created)+'</p>':'')+
       '<p style="margin:6px 0;font-size:19px;line-height:1.7;word-break:break-word">'+esc(found.text).replace(/\n/g,"<br>")+'</p>'+
       (nph.length?'<label style="margin-top:12px">📎 附件照片（'+nph.length+' 張，點圖放大）</label>'+photoThumbsHtml(nph,"",true):'')+
       '<div class="btns">'+
+      '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(nGcal)+'" target="_blank" rel="noopener">'+(nHasSolar?'📅 加到 Google 日曆（每年循環）':'📅 加到 Google 日曆')+'</a>'+
+      (nHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-value="'+esc(found.id)+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
       '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯</button>'+
       '<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="note-detail-delete-note" data-value="'+esc(found.id)+'">刪除</button>'+
       '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
@@ -10048,6 +10249,14 @@ function noteDetailSheetHtml(){
   var title=favObj?favTitle(favObj):"";
   var body=dayNoteOf(date);
   var dph=dayPhotosOf(date);
+  var fullTxt=(title?(title+"\n"):"")+(body||"");
+  var db=parseBirthdayRules(fullTxt,date);
+  var dHasLunar=db.lunar.length>0;
+  var dSolarRecur=db.isBirthday&&!dHasLunar;
+  var gcalTitle=title||(body?body.split(/\r?\n/)[0].trim():"丸記記事");
+  var gcalDate=date;
+  if(db.solar.length){gcalDate=nextSolarDateForMD(db.solar[0].m,db.solar[0].d);gcalTitle=db.label+"（國曆 "+db.solar[0].m+"/"+db.solar[0].d+"）";}
+  var gcalUrl=gcalAllDayUrl(gcalDate,gcalTitle,body||"",dSolarRecur||db.solar.length>0);
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
     '<h2>📝 '+prettyDate(date)+'</h2>'+
     '<p class="dim" style="margin:0 0 8px;font-size:16px">'+countdownText(date)+'</p>'+
@@ -10056,6 +10265,8 @@ function noteDetailSheetHtml(){
     (!title&&!body&&dph.length?'<p style="margin:6px 0;font-size:18px">📷 照片記事</p>':'')+
     (dph.length?'<label style="margin-top:12px">📎 附件照片（'+dph.length+' 張，點圖放大）</label>'+photoThumbsHtml(dph,"",true):'<p class="small dim" style="margin:10px 0 0">目前沒有附件照片，可按下方「編輯／加照片」補上。</p>')+
     '<div class="btns">'+
+    '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+(dSolarRecur||db.solar.length>0?'📅 加到 Google 日曆（每年循環）':'📅 加到 Google 日曆')+'</a>'+
+    (dHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-date="'+date+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
     '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯</button>'+
     '<button type="button" class="ghost" data-action="note-detail-pick" data-date="'+date+'">📅 看這天</button>'+
     '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
@@ -10386,9 +10597,10 @@ function datedNotesHtml(){
     }).join("")+'</section>';
 }
 function backupCardHtml(){
-  return '<details class="card" open style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家與 JSON 備份（從肉丸天書同步／匯出還原）</summary>'+
-    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；換手機或移除重裝前，請先點「匯出 JSON 備份」。</p>'+
+  return '<details class="card" open style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家、備份與匯出 Google 日曆</summary>'+
+    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；換手機或移除重裝前，請先點「匯出 JSON 備份」。想讓手機自動提醒，可點「匯出 Google 日曆 (.ics)」再到 Google 日曆網頁版「設定 → 匯入及匯出」匯入（預設當天早上 9:00 提醒；國曆生日自動每年循環，農曆生日如「爸爸農曆12月26生日」會自動展開未來 20 年）。</p>'+
     '<div class="notebtns" style="flex-wrap:wrap">'+
+    '<button type="button" data-action="export-ics" style="background:var(--surface);border-color:var(--accent);color:var(--accent);font-weight:700">📅 匯出 Google 日曆 (.ics)</button>'+
     '<button type="button" data-action="export-backup" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">📤 匯出 JSON 備份</button>'+
     '<label style="display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-weight:700;cursor:pointer;font-size:15px">📥 匯入 JSON 備份<input type="file" id="backupFileInput" accept=".json,application/json" style="display:none"></label>'+
     '<button type="button" data-action="import-from-rouwan">📥 從肉丸天書重新複製一份</button>'+
@@ -12944,6 +13156,35 @@ document.addEventListener("click",function(e){
     var ok=seedFromRouwanOnce(true);
     state.favs=loadFavs();state.notes=loadNotes();state.sched=loadSched();
     state.notice=ok?"已從肉丸天書重新複製一份排班與記事（肉丸天書原資料仍保留）。":"這台裝置的瀏覽器目前沒有找到肉丸天書的資料，請改用備份檔匯入。";
+    render();
+  }
+  else if(a==="export-single-lunar-ics"){
+    try{
+      var nid=btn.getAttribute("data-value")||"";
+      var dt=btn.getAttribute("data-date")||"";
+      var raw="";
+      if(nid){
+        (state.notes||[]).forEach(function(n){if(n&&n.id===nid)raw=n.text||"";});
+      }else if(dt){
+        var fv=null;(state.favs||[]).forEach(function(f){if(f.date===dt)fv=f;});
+        raw=(fv?favTitle(fv)+"\n":"")+(dayNoteOf(dt)||"");
+      }
+      var evs=[],sn={};
+      pushBirthdayEvents(evs,sn,raw,dt||"",raw);
+      if(!evs.length){state.notice="沒有偵測到可匯出的生日日期。";render();return;}
+      var fname="丸記生日20年-"+TODAY+".ics";
+      downloadIcsEvents(evs,fname,"已下載 "+fname+"（共 "+evs.length+" 筆，含未來 "+BIRTHDAY_LUNAR_YEARS+" 年農曆生日與當天 09:00 提醒）。到 Google 日曆「設定 → 匯入及匯出」匯入即可。");
+    }catch(ex){state.notice="匯出農曆生日失敗，請稍後再試。";}
+    render();
+  }
+  else if(a==="export-ics"){
+    try{
+      var packed=collectCalendarEntries();
+      if(!packed.events.length){state.notice="目前沒有有日期的收藏、排班記事或生日可匯出。";render();return;}
+      var fname="丸記日曆-"+TODAY+".ics";
+      var extra=packed.bdayCount?"，含國曆每年循環與農曆未來 "+BIRTHDAY_LUNAR_YEARS+" 年生日":"";
+      downloadIcsEvents(packed.events,fname,"已下載 "+fname+"（共 "+packed.events.length+" 筆"+extra+"，皆含當天 09:00 提醒）。到 Google 日曆「設定 → 匯入及匯出」匯入即可。");
+    }catch(ex){state.notice="匯出日曆檔失敗，請稍後再試。";}
     render();
   }
   else if(a==="export-backup"){
