@@ -721,7 +721,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v66</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v67</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10193,12 +10193,33 @@ function downloadIcsEvents(events,filename,noticeMsg){
   lines.push("END:VCALENDAR");
   var content=lines.map(foldIcsLine).join("\r\n")+"\r\n";
   var blob=new Blob([content],{type:"text/calendar;charset=utf-8"});
-  var url=URL.createObjectURL(blob);
-  var link=document.createElement("a");
-  link.href=url;link.download=filename;
-  document.body.appendChild(link);link.click();document.body.removeChild(link);
-  setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  state.notice=noticeMsg;
+  function fallbackDownload(){
+    var url=URL.createObjectURL(blob);
+    var link=document.createElement("a");
+    link.href=url;link.download=filename;
+    document.body.appendChild(link);link.click();document.body.removeChild(link);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+    state.notice=noticeMsg;
+    render();
+  }
+  var isMobile=false;
+  try{isMobile=(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||"");}catch(ex){}
+  if(isMobile&&typeof File==="function"&&navigator.share&&navigator.canShare){
+    try{
+      var file=new File([blob],filename,{type:"text/calendar"});
+      if(navigator.canShare({files:[file]})){
+        state.notice="正在開啟分享選單："+filename+"（可選 Google 雲端硬碟、LINE 或存到檔案）";
+        navigator.share({files:[file],title:filename}).then(function(){
+          state.notice="已分享 "+filename+"（共 "+events.length+" 筆）";render();
+        }).catch(function(err){
+          if(err&&err.name==="AbortError"){state.notice="已取消分享。";render();return;}
+          fallbackDownload();
+        });
+        return;
+      }
+    }catch(ex){}
+  }
+  fallbackDownload();
 }
 function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
   var b=parseBirthdayRules(text,fallbackDate);
