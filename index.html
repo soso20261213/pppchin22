@@ -721,7 +721,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v69</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v70</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label><button type="button" class="ht-btn" data-action="import-from-rouwan" title="從肉丸天書複製資料搬家">📦 搬家</button></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10135,7 +10135,7 @@ function lunarBirthdaySolarDates(lunarM,lunarD,years){
   var startY=p[0];
   try{startY=Solar.fromYmd(p[0],p[1],p[2]).getLunar().getYear();}catch(e){}
   var res=[];
-  for(var i=0;i<n;i++){
+  for(var i=0;i<n+2&&res.length<n;i++){
     var ly=startY+i;
     var ymd="";
     var usedDay=lunarD;
@@ -10146,11 +10146,16 @@ function lunarBirthdaySolarDates(lunarM,lunarD,years){
         try{usedDay=29;ymd=Lunar.fromYmd(ly,lunarM,29).getSolar().toYmd();}catch(e2){}
       }
     }
-    if(ymd&&/^\d{4}-\d{2}-\d{2}$/.test(ymd)){
+    if(ymd&&/^\d{4}-\d{2}-\d{2}$/.test(ymd)&&ymd>=TODAY){
       res.push({date:ymd,lunarYear:ly,lunarM:lunarM,lunarD:usedDay});
     }
   }
   return res;
+}
+function simpleIcsHash(s){
+  var h=5381,str=String(s||"");
+  for(var i=0;i<str.length;i++){h=((h<<5)+h+str.charCodeAt(i))>>>0;}
+  return h.toString(36);
 }
 function foldIcsLine(line){
   var s=String(line||"");
@@ -10235,20 +10240,20 @@ function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
   var b=parseBirthdayRules(text,fallbackDate);
   if(!b.isBirthday)return 0;
   var count=0;
+  var person=extractBirthdayPerson(text);
+  var pHash=simpleIcsHash(person||b.label);
   b.solar.forEach(function(sd){
     var ymd=nextSolarDateForMD(sd.m,sd.d);
-    var person=extractBirthdayPerson(text);
-    var uid="wanwan-bday-s-"+sd.m+"-"+sd.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,24)+"@pppchin22";
+    var uid="wanwan-bs-"+sd.m+"-"+sd.d+"-"+pHash+"@pppchin22";
     if(seen[uid])return;
     seen[uid]=true;
     target.push({uid:uid,date:ymd,summary:person+"國曆生日",desc:rawDesc||text,rrule:"FREQ=YEARLY"});
     count++;
   });
   b.lunar.forEach(function(ld){
-    var person=extractBirthdayPerson(text);
     var dates=lunarBirthdaySolarDates(ld.m,ld.d,BIRTHDAY_LUNAR_YEARS);
     dates.forEach(function(d){
-      var uid="wanwan-bday-l-"+d.lunarYear+"-"+ld.m+"-"+ld.d+"-"+encodeURIComponent(b.label).replace(/%/g,"").slice(0,20)+"@pppchin22";
+      var uid="wanwan-bl-"+d.lunarYear+"-"+ld.m+"-"+ld.d+"-"+pHash+"@pppchin22";
       if(seen[uid])return;
       seen[uid]=true;
       var noteTail=d.lunarD!==ld.d?"（當年該月無三十，改為廿九）":"";
@@ -10295,6 +10300,17 @@ function collectCalendarEntries(){
     var fullText=summary+(desc?"\n"+desc:"");
     if(isBirthdayText(fullText)){
       bdayCount+=pushBirthdayEvents(events,seen,fullText,date,desc||summary);
+      var normalParts=[];
+      e.titles.forEach(function(t){if(!isBirthdayText(t)&&normalParts.indexOf(t)<0)normalParts.push(t);});
+      if(normalParts.length){
+        var nUid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
+        if(!seen[nUid]){
+          seen[nUid]=true;
+          var nTitle=normalParts.join(" / ");
+          var rrN=parseRepeatRule(nTitle);
+          events.push({uid:nUid,date:date,summary:nTitle,desc:desc,rrule:rrN?rrN.rrule:""});
+        }
+      }
     }else{
       var uid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
       if(!seen[uid]){
