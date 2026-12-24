@@ -803,7 +803,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v87</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v88</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10236,7 +10236,8 @@ function photoViewerHtml(){
     '<a class="dl" href="'+src+'" download="記事照片-'+TODAY+'.jpg">💾 下載圖片</a>'+
     '<button type="button" class="cl" data-action="photo-view-close">關閉</button></div></div>';
 }
-var BIRTHDAY_LUNAR_YEARS=20;
+/* 農曆生日從今天起算未來 5 次；過了一次，下次匯出會自動補上新的一年 */
+var BIRTHDAY_LUNAR_YEARS=5;
 function gcalDateCompact(ymd){return String(ymd||"").replace(/-/g,"");}
 function parseCreatedYmd(s){
   var m=String(s||"").match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
@@ -10419,9 +10420,11 @@ function icsListHtml(){
   var rows=L.events.filter(function(e){if(!e.rrule&&e.date<TODAY){past++;return false;}return true;})
     .map(function(e){return {e:e,show:e.rrule?(nextRepeatDate(e.date,e.rrule)||e.date):e.date};})
     .sort(function(x,y){return x.show<y.show?-1:x.show>y.show?1:0;});
+  var left=rows.filter(function(r){return !added[icsEventKey(r.e)];}).length;
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="加到 Google 日曆"><div class="favsheet">'+
     '<h2>📅 加到 Google 日曆</h2>'+
     '<p class="small dim" style="margin:6px 0 10px">點「加入」會開啟 Google 日曆，按「儲存」後再回來點下一筆。提醒時間依您 Google 日曆的設定。'+(past?'已過去的 '+past+' 筆不列出。':'')+'</p>'+
+    (rows.length?'<p style="margin:0 0 10px;font-size:18px;font-weight:700">'+(left?'還有 '+left+' 筆沒點過':'全部都點過了')+'</p>':'')+
     (rows.length?rows.map(function(r){
       var e=r.e,k=icsEventKey(e),done=!!added[k];
       return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)">'+
@@ -10619,7 +10622,7 @@ function noteDetailSheetHtml(){
       (nph.length?'<label style="margin-top:12px">📎 附件照片（'+nph.length+' 張，點圖放大）</label>'+photoThumbsHtml(nph,"",true):'')+
       '<div class="btns">'+
       '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(nGcal)+'" target="_blank" rel="noopener">'+nBtnLabel+'</a>'+
-      (nHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-value="'+esc(found.id)+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
+      (nHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-value="'+esc(found.id)+'">🌙 匯出 '+BIRTHDAY_LUNAR_YEARS+' 年農曆生日</button>':'')+
       '<button type="button" class="primary" data-action="note-detail-edit-note" data-value="'+esc(found.id)+'">✏️ 編輯</button>'+
       '<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="note-detail-delete-note" data-value="'+esc(found.id)+'">刪除</button>'+
       '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
@@ -10649,7 +10652,7 @@ function noteDetailSheetHtml(){
     (dph.length?'<label style="margin-top:12px">📎 附件照片（'+dph.length+' 張，點圖放大）</label>'+photoThumbsHtml(dph,"",true):'<p class="small dim" style="margin:10px 0 0">目前沒有附件照片，可按下方「編輯／加照片」補上。</p>')+
     '<div class="btns">'+
     '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+dBtnLabel+'</a>'+
-    (dHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-date="'+date+'">🌙 下載 20 年農曆生日 (.ics)</button>':'')+
+    (dHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-date="'+date+'">🌙 匯出 '+BIRTHDAY_LUNAR_YEARS+' 年農曆生日</button>':'')+
     '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯</button>'+
     '<button type="button" class="ghost" data-action="note-detail-pick" data-date="'+date+'">📅 看這天</button>'+
     '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
@@ -10663,10 +10666,10 @@ function voiceQuickSheetHtml(){
   var tmr=addDays(TODAY,1);
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音記事"><div class="favsheet">'+
     '<h2>🎤 語音記事</h2>'+
-    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完會自動辨識日期與循環規則（生日每年循環、農曆生日展開20年、「每三年／每3個月／每年／每月」自動循環），也可附加照片。</p>'+
+    '<p class="dim" style="margin:0 0 8px;font-size:16px">說完會自動辨識日期與循環規則（生日每年循環、農曆生日自動算未來 '+BIRTHDAY_LUNAR_YEARS+' 年、「每三年／每3個月／每年／每月」自動循環），也可附加照片。</p>'+
     '<div class="vq-chips" style="margin:0 0 8px">'+
     '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO國曆2月5日生日">🎂 國曆生日</button>'+
-    '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO農曆12月26日生日">🌙 農曆生日(20年)</button>'+
+    '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO農曆12月26日生日">🌙 農曆生日</button>'+
     '<button type="button" data-action="voice-quick-tpl" data-tpl="OOO國曆2月5日生日，農曆12月26日生日">🎂 國農雙生日</button>'+
     '<button type="button" data-action="voice-quick-tpl" data-tpl="每三年領____元">💰 每3年領錢</button>'+
     '<button type="button" data-action="voice-quick-tpl" data-tpl="每年固定____">🔁 每年循環</button>'+
@@ -10993,7 +10996,7 @@ function datedNotesHtml(){
 }
 function backupCardHtml(){
   return '<details class="card" open style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家、備份與匯出 Google 日曆</summary>'+
-    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；換手機或移除重裝前，請先點「匯出 JSON 備份」。想讓手機自動提醒，可點「匯出 Google 日曆 (.ics)」再到 Google 日曆網頁版「設定 → 匯入及匯出」匯入（預設前一天早上 9:00 提醒；國曆生日自動每年循環，農曆生日如「爸爸農曆12月26生日」會自動展開未來 20 年）。</p>'+
+    '<p class="small dim" style="margin:8px 0 10px">首次開啟會自動從同瀏覽器的「肉丸天書」複製一份，肉丸天書原資料仍保留、之後各自獨立；換手機或移除重裝前，請先點「匯出 JSON 備份」。想讓手機自動提醒，可點「匯出 Google 日曆 (.ics)」再到 Google 日曆網頁版「設定 → 匯入及匯出」匯入（預設前一天早上 9:00 提醒；國曆生日自動每年循環，農曆生日如「爸爸農曆12月26生日」會自動算未來 '+BIRTHDAY_LUNAR_YEARS+' 年，過了一年再匯出就會補上新的一年）。</p>'+
     '<div class="notebtns" style="flex-wrap:wrap">'+
     '<button type="button" data-action="export-ics" style="background:var(--surface);border-color:var(--accent);color:var(--accent);font-weight:700">📅 匯出 Google 日曆 (.ics)</button>'+
     '<button type="button" data-action="export-backup" style="background:var(--accent);color:var(--on-accent);border-color:var(--accent)">📤 匯出 JSON 備份</button>'+
@@ -14658,7 +14661,7 @@ document.addEventListener("click",function(e){
       var evs=[],sn={};
       pushBirthdayEvents(evs,sn,raw,dt||"",raw);
       if(!evs.length){state.notice="沒有偵測到可匯出的生日日期。";render();return;}
-      var fname="丸記生日20年-"+TODAY+".ics";
+      var fname="丸記生日"+BIRTHDAY_LUNAR_YEARS+"年-"+TODAY+".ics";
       downloadIcsEvents(evs,fname,"已下載 "+fname+"（共 "+evs.length+" 筆，含未來 "+BIRTHDAY_LUNAR_YEARS+" 年農曆生日，預設前一天早上 9:00 提醒）。到 Google 日曆「設定 → 匯入及匯出」匯入即可。");
     }catch(ex){state.notice="匯出農曆生日失敗，請稍後再試。";}
     render();
