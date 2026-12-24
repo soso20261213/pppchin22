@@ -277,6 +277,9 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);background:var(--input-bg);border-radius:10px;padding:12px;font:inherit;font-size:18px;line-height:1.6;resize:vertical}
 .notebtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .notebtns button{border:1px solid var(--border);background:var(--surface);border-radius:10px;padding:10px 18px;font-size:17px;min-height:44px}
+.daynoterow{border:1px solid var(--border);border-radius:12px;padding:12px;margin-top:8px;background:var(--surface)}
+.daynoterow p{margin:0;font-size:19px;line-height:1.5;overflow-wrap:anywhere}
+.daynoterow .notebtns button{color:var(--text)}.daynoterow .notebtns button.del{color:var(--accent);border-color:var(--accent)}
 .notebtns button.goldbtn{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:700}
 .voicebtn{border:2px solid #1b5e36!important;background:#2c7a4b!important;color:#fff!important;font-weight:800;border-radius:999px!important;padding:8px 18px!important;box-shadow:0 2px 6px rgba(44,122,75,.25)}
 .voicebtn.listening{border-color:#c62828!important;background:#c62828!important;color:#fff!important;animation:vpulse 1.1s infinite}
@@ -803,7 +806,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v90</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v91</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -9624,7 +9627,7 @@ var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
   tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
-  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
+  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,schedNoteEdit:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
 };
@@ -10541,55 +10544,28 @@ function pushBirthdayEvents(target,seen,text,fallbackDate,rawDesc){
   return count;
 }
 function collectCalendarEntries(){
-  var map={};
-  function add(date,title,body){
-    if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return;
-    var t=String(title||"").trim();
-    var b=String(body||"").trim();
-    if(!t&&!b)return;
-    if(!map[date])map[date]={date:date,titles:[],bodies:[]};
-    if(t&&map[date].titles.indexOf(t)<0)map[date].titles.push(t);
-    if(b&&b!==t&&map[date].bodies.indexOf(b)<0)map[date].bodies.push(b);
+  var dates={},events=[],seen={},bdayCount=0,normal=[];
+  (state.favs||[]).forEach(function(f){if(f&&f.date)dates[f.date]=1;});
+  Object.keys((state.sched&&state.sched.dayNotes)||{}).forEach(function(d){dates[d]=1;});
+  Object.keys(dates).filter(function(d){return /^\d{4}-\d{2}-\d{2}$/.test(d);}).sort().forEach(function(date){
+    var di=dayItems(daySegs(date));
+    if(!di.items.length){if(favNoteOf(date))normal.push({date:date,text:"收藏的日子",rule:null});return;}
+    di.items.forEach(function(x){
+      if(isBirthdayText(x)&&!parseBirthdayRules(x,date).needLunar)bdayCount+=pushBirthdayEvents(events,seen,x,date,x);
+      else normal.push({date:date,text:x,rule:parseRepeatRule(x)||di.rule});
+    });
+  });
+  /* 以前一天只有一個編號：改版當下每天的第一筆沿用舊編號，已匯入過的才不會變兩份；之後新增或改過的用自己的編號 */
+  if(state.sched&&!state.sched.icsFirst){
+    var first={};normal.forEach(function(n){if(!first[n.date])first[n.date]=n.text;});
+    state.sched.icsFirst=first;saveSched();
   }
-  (state.favs||[]).forEach(function(f){
-    if(f&&f.date)add(f.date,favTitle(f)||"收藏的日子",dayNoteOf(f.date));
-  });
-  var dn=(state.sched&&state.sched.dayNotes)||{};
-  Object.keys(dn).forEach(function(date){
-    var txt=String(dn[date]||"").trim();
-    if(!txt)return;
-    var first=txt.split(/\r?\n/)[0].trim().slice(0,60);
-    add(date,first||"排班記事",txt);
-  });
-  var events=[];
-  var seen={};
-  var bdayCount=0;
-  Object.keys(map).sort().forEach(function(date){
-    var e=map[date];
-    var summary=e.titles.length?e.titles.join(" / "):"丸記記事";
-    var desc=e.bodies.join("\n\n");
-    var fullText=summary+(desc?"\n"+desc:"");
-    if(isBirthdayText(fullText)){
-      bdayCount+=pushBirthdayEvents(events,seen,fullText,date,desc||summary);
-      var normalParts=[];
-      e.titles.forEach(function(t){if((!isBirthdayText(t)||parseBirthdayRules(t,date).needLunar)&&normalParts.indexOf(t)<0)normalParts.push(t);});
-      if(normalParts.length){
-        var nUid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
-        if(!seen[nUid]){
-          seen[nUid]=true;
-          var nTitle=normalParts.join(" / ");
-          var rrN=parseRepeatRule(nTitle);
-          events.push({uid:nUid,date:date,summary:nTitle,desc:desc,rrule:rrN?rrN.rrule:""});
-        }
-      }
-    }else{
-      var uid="wanwan-"+gcalDateCompact(date)+"@pppchin22";
-      if(!seen[uid]){
-        seen[uid]=true;
-        var rr=parseRepeatRule(fullText);
-        events.push({uid:uid,date:date,summary:summary,desc:desc,rrule:rr?rr.rrule:""});
-      }
-    }
+  var old=(state.sched&&state.sched.icsFirst)||{};
+  normal.forEach(function(n){
+    var uid="wanwan-"+gcalDateCompact(n.date)+(old[n.date]===n.text?"":"-"+simpleIcsHash(n.text))+"@pppchin22";
+    if(seen[uid])return;seen[uid]=true;
+    var sum=n.text.length>80?n.text.slice(0,79)+"…":n.text;
+    events.push({uid:uid,date:n.date,summary:sum,desc:sum===n.text?"":n.text,rrule:n.rule?n.rule.rrule:""});
   });
   (state.notes||[]).forEach(function(n){
     if(!n||typeof n.text!=="string")return;
@@ -10656,16 +10632,24 @@ function noteDetailSheetHtml(){
   if(db.solar.length){gcalDate=nextSolarDateForMD(db.solar[0].m,db.solar[0].d);gcalTitle=db.label+"（國曆 "+db.solar[0].m+"/"+db.solar[0].d+"）";}
   var dRrule=(dSolarRecur||db.solar.length>0)?"FREQ=YEARLY":(dRep?dRep.rrule:"");
   var gcalUrl=gcalAllDayUrl(gcalDate,gcalTitle,body||"",dRrule);
+  var dItems=dayItems(daySegs(date)),multi=dItems.items.length>1;
+  var dRows=!multi?"":dItems.items.map(function(x){
+    var ib=parseBirthdayRules(x,date),ir=ib.isBirthday?null:(parseRepeatRule(x)||dItems.rule),id=date,it=x;
+    if(ib.solar.length){id=nextSolarDateForMD(ib.solar[0].m,ib.solar[0].d);it=ib.label+"（國曆 "+ib.solar[0].m+"/"+ib.solar[0].d+"）";}
+    var link=ib.isBirthday&&!ib.solar.length?"":'<div class="notebtns"><a href="'+esc(gcalAllDayUrl(id,it,x,ib.solar.length?"FREQ=YEARLY":(ir?ir.rrule:"")))+'" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:17px">📅 加到 Google 日曆</a></div>';
+    return '<div class="daynoterow"><p>'+esc(x)+'</p>'+link+'</div>';
+  }).join("");
   var dBtnLabel=(dSolarRecur||db.solar.length>0)?'📅 加到 Google 日曆（每年循環）':(dRep?'📅 加到 Google 日曆（'+dRep.label+'）':'📅 加到 Google 日曆');
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
     '<h2>📝 '+prettyDate(date)+'</h2>'+
     '<p class="dim" style="margin:0 0 8px;font-size:16px">'+countdownText(date)+(dRep?'・🔁 '+esc(dRep.label):'')+'</p>'+
-    (title?'<p style="margin:6px 0;font-size:19px;font-weight:700;color:var(--accent)">★ '+esc(title)+'</p>':'')+
-    (body&&body!==title?'<p style="margin:6px 0;font-size:18px;line-height:1.7;word-break:break-word">'+esc(body).replace(/\n/g,"<br>")+'</p>':'')+
+    dRows+
+    (title&&!multi?'<p style="margin:6px 0;font-size:19px;font-weight:700;color:var(--accent)">★ '+esc(title)+'</p>':'')+
+    (body&&body!==title&&!multi?'<p style="margin:6px 0;font-size:18px;line-height:1.7;word-break:break-word">'+esc(body).replace(/\n/g,"<br>")+'</p>':'')+
     (!title&&!body&&dph.length?'<p style="margin:6px 0;font-size:18px">📷 照片記事</p>':'')+
     (dph.length?'<label style="margin-top:12px">📎 附件照片（'+dph.length+' 張，點圖放大）</label>'+photoThumbsHtml(dph,"",true):'<p class="small dim" style="margin:10px 0 0">目前沒有附件照片，可按下方「編輯／加照片」補上。</p>')+
     '<div class="btns">'+
-    '<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+dBtnLabel+'</a>'+
+    (multi?'':'<a class="ghost" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-weight:700" href="'+esc(gcalUrl)+'" target="_blank" rel="noopener">'+dBtnLabel+'</a>')+
     (dHasLunar?'<button type="button" class="ghost" data-action="export-single-lunar-ics" data-date="'+date+'">🌙 匯出 '+BIRTHDAY_LUNAR_YEARS+' 年農曆生日</button>':'')+
     '<button type="button" class="primary" data-action="note-detail-edit-day" data-date="'+date+'">✏️ 編輯</button>'+
     '<button type="button" class="ghost" data-action="note-detail-pick" data-date="'+date+'">📅 看這天</button>'+
@@ -11595,6 +11579,12 @@ function schedRemindList(){
     var pc=dayPhotosOf(date).length;
     if(pc&&!favNoteOf(date)&&!dayNoteOf(date))list.push({date:date,name:"📷 照片記事",kind:"note",tag:"記事",photoCount:pc});
   });
+  list=list.reduce(function(o,f){
+    var its=(f.kind==="fav"||f.kind==="note")&&/[；;\n]/.test(f.name)?dayItems(noteSegs(f.name)).items:null;
+    if(!its||its.length<2)o.push(f);
+    else its.forEach(function(x){var c={};Object.keys(f).forEach(function(k){c[k]=f[k];});c.name=x;o.push(c);});
+    return o;
+  },[]);
   var extras=pastRecurring();
   (state.notes||[]).forEach(function(n){
     var npc=Array.isArray(n&&n.photos)?n.photos.length:0;
@@ -11823,7 +11813,8 @@ function loadSched(){
             companyOff:Array.isArray(v.companyOff)?v.companyOff.filter(function(d){return typeof d==="string";}):[],
             dayNotes:(v.dayNotes&&typeof v.dayNotes==="object")?v.dayNotes:{},
             dayPhotos:(v.dayPhotos&&typeof v.dayPhotos==="object")?v.dayPhotos:{},
-            favSuppress:(v.favSuppress&&typeof v.favSuppress==="object")?v.favSuppress:{}};}
+            favSuppress:(v.favSuppress&&typeof v.favSuppress==="object")?v.favSuppress:{},
+            icsFirst:(v.icsFirst&&typeof v.icsFirst==="object"&&!Array.isArray(v.icsFirst))?v.icsFirst:undefined};}
   catch(e){return {people:[],months:{},companyOff:[],dayNotes:{},dayPhotos:{},favSuppress:{}};}
 }
 function saveSched(){return persist(SCHED_KEY,state.sched);}
@@ -11903,6 +11894,44 @@ function dayNoteCombined(date){
     var t=x.trim();if(t&&t!=="收藏的日子"&&out.indexOf(t)<0)out.push(t);
   });
   return out.join("\n");
+}
+/* 同一天的記事一筆一筆：存檔仍是一行一筆，和舊資料、備份檔相容 */
+function daySegs(date){return noteSegs(dayNoteCombined(date));}
+function oneNoteText(t){return String(t||"").replace(/\s*[\r\n]+\s*/g," ").replace(/[；;]+/g,"，").replace(/^[，\s]+|[，\s]+$/g,"");}
+/* 給提醒與日曆用：只寫「12/14農曆生日」這種沒有名字的補充行，併回前一筆生日；單獨一行「每月」套用整天 */
+function dayItems(segs){
+  var items=[],rule=null;
+  segs.forEach(function(x){
+    var r=parseRepeatRule(x);
+    if(r&&!x.replace(/每(半年|[^年月]*個?[年月])(固定|循環|提醒)?/,"").trim()){rule=r;return;}
+    var last=items.length?items[items.length-1]:"";
+    if(last&&isBirthdayText(last)&&!extractBirthdayPerson(x))items[items.length-1]=last+"，"+x;
+    else items.push(x);
+  });
+  if(!items.length&&segs.length)return {items:segs.slice(),rule:null};
+  return {items:items,rule:rule};
+}
+/* 正在編輯哪一筆：null＝看清單；那天還沒有記事時直接是新增 */
+function dayNoteEditing(){
+  var date=state.schedDay,e=state.schedNoteEdit;
+  if(!date)return null;
+  if(e&&e.date===date&&state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined)return e;
+  return daySegs(date).length?null:{date:date,orig:""};
+}
+function commitDaySegs(date,segs){
+  if(!state.sched.dayNotes)state.sched.dayNotes={};
+  if(segs.length)state.sched.dayNotes[date]=segs.join("\n");else delete state.sched.dayNotes[date];
+  saveSched();
+  var i=state.favs.findIndex(function(f){return f.date===date;});
+  if(segs.length){
+    if(i>=0)setFavTitle(state.favs[i],segs.join("；"));
+    else{
+      clearFavSuppress(date);
+      var nf={date:date};setFavTitle(nf,segs.join("；"));state.favs.push(nf);
+      state.favs.sort(function(x,y){return x.date<y.date?-1:1;});
+    }
+    saveFavs();
+  }else if(i>=0){state.favs.splice(i,1);saveFavs();}
 }
 function onlyWorkOfMonth(person,y,m){return (person.onlyWork||[]).filter(function(d){var pp=parseYmd(d);return pp[0]===y&&pp[1]===m;}).sort();}
 function autoShift(person,date){
@@ -12166,16 +12195,31 @@ function schedDaySheetHtml(){
   var fromCal=(state.tab==="calendar");
   var curPhotos=(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined)?state.schedPhotoDraft:dayPhotosOf(date);
   var hasDayNote=!!(dayNoteCombined(date)||state.favs.some(function(f){return f.date===date;})||curPhotos.length);
-  var noteBlock='<label>📝 這天的記事與照片（只有你看得到）</label>'+
-    '<textarea id="schedDayNote" rows="3" placeholder="例：下午送貨、記得叫貨" style="width:100%;font-size:17px;padding:10px;border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft!==null&&state.schedNoteDraft!==undefined?state.schedNoteDraft:dayNoteCombined(date))+'</textarea>'+
-    voiceStatusHtml("schedDayNote")+
+  var segs=daySegs(date),ed=dayNoteEditing(),noteBlock;
+  var photoBlock='<label>📎 這天的照片</label>'+voiceStatusHtml(ed?"schedDayPhoto":"schedDayNote")+
     '<div class="notebtns" style="margin-top:8px">'+photoPickerBtnsHtml("sched")+'</div>'+
-    photoBusyHintHtml("sched")+
-    photoThumbsHtml(curPhotos,"sched",true)+
-    '<div class="btns"><button type="button" class="primary" data-action="sched-note-save" data-date="'+date+'">儲存記事</button>'+
-    voiceBtnHtml("schedDayNote","🎤 語音輸入")+
-    (hasDayNote?'<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="sched-note-delete" data-date="'+date+'">刪除</button>':'')+
-    '<button type="button" class="ghost" data-action="sched-day-cancel">'+(fromCal?"關閉":"取消")+'</button></div>';
+    photoBusyHintHtml("sched")+photoThumbsHtml(curPhotos,"sched",true);
+  if(ed){
+    noteBlock='<label for="schedDayNote">📝 '+(ed.orig?"修改這一筆":"新增一筆記事")+'（只有你看得到）</label>'+
+      '<textarea id="schedDayNote" rows="3" placeholder="例：下午送貨" style="width:100%;font-size:19px;padding:10px;border:2px solid var(--input-border);background:var(--input-bg);color:var(--text);border-radius:10px;box-sizing:border-box">'+esc(state.schedNoteDraft||"")+'</textarea>'+
+      voiceStatusHtml("schedDayNote")+
+      '<div class="btns"><button type="button" class="primary" data-action="sched-note-save" data-date="'+date+'">儲存這一筆</button>'+
+      voiceBtnHtml("schedDayNote","🎤 語音輸入")+
+      (segs.length?'<button type="button" class="ghost" data-action="sched-note-back">取消</button></div>':
+        '</div>'+photoBlock+'<div class="btns">'+
+        (hasDayNote?'<button type="button" class="ghost" style="color:var(--accent);border-color:var(--accent)" data-action="sched-note-delete" data-date="'+date+'">刪除</button>':'')+
+        '<button type="button" class="ghost" data-action="sched-day-cancel">關閉</button></div>');
+  }else{
+    noteBlock='<label>📝 這天有 '+segs.length+' 筆記事（只有你看得到）</label>'+
+      segs.map(function(x,i){
+        return '<div class="daynoterow"><p>'+esc(x)+'</p><div class="notebtns">'+
+          '<button type="button" data-action="sched-note-edit" data-value="'+i+'" aria-label="修改：'+esc(x)+'">✏️ 修改</button>'+
+          '<button type="button" class="del" data-action="sched-note-del-one" data-value="'+i+'" aria-label="刪除：'+esc(x)+'">刪除</button></div></div>';
+      }).join("")+
+      '<div class="btns" style="margin-top:10px"><button type="button" class="primary" data-action="sched-note-add">＋ 新增一筆</button></div>'+
+      photoBlock+
+      '<div class="btns"><button type="button" class="ghost" data-action="sched-day-cancel">關閉</button></div>';
+  }
   var peopleBlock=rows?('<p class="dim" style="margin:12px 0 8px;font-size:17px">點人員修正這天上班／休假／時間。</p>'+rows):'';
   return '<div class="favsheet-bg" data-backdrop="sched-day-cancel"><div class="favsheet" role="dialog" aria-modal="true" aria-label="這天記事與班表">'+
     '<h2>'+pp[0]+' 年 '+pp[1]+' 月 '+pp[2]+' 日（週'+WEEK[weekdayOf(date)]+'）</h2>'+
@@ -13993,7 +14037,7 @@ document.addEventListener("input",function(e){
 });
 function sheetDirty(){
   var el;
-  if(state.schedDay&&(el=document.getElementById("schedDayNote")))return el.value.trim()!==dayNoteCombined(state.schedDay).trim();
+  if(state.schedDay&&(el=document.getElementById("schedDayNote")))return el.value.trim()!==((dayNoteEditing()||{}).orig||"");
   if(state.voiceQuick&&(el=document.getElementById("voiceQuickInput")))return !!el.value.trim()||!!(state.voiceQuick.photos&&state.voiceQuick.photos.length);
   if(state.pendingFav&&(el=document.getElementById("favTitleInput"))){
     var cur="";state.favs.forEach(function(f){if(f.date===state.pendingFav.date)cur=favTitle(f);});
@@ -14029,7 +14073,7 @@ document.addEventListener("click",function(e){
   var a=btn.getAttribute("data-action"),date=btn.getAttribute("data-date"),val=btn.getAttribute("data-value");
   if(a==="voice-input"){toggleVoiceInput(btn.getAttribute("data-target"),btn);return;}
   if(voiceRec)stopVoiceInput();
-  if((a==="sched-day-cancel"||a==="voice-quick-cancel"||a==="cancel-fav-title"||a==="sched-cell")&&!okToLeave())return;
+  if((a==="sched-day-cancel"||a==="sched-note-back"||a==="voice-quick-cancel"||a==="cancel-fav-title"||a==="sched-cell")&&!okToLeave())return;
   if(a==="todo-done"||a==="todo-reopen"||a==="todo-undo"){
     var tid=a==="todo-undo"?(state.todoUndo||{}).id:val,tn=null;
     state.notes.forEach(function(n){if(n&&n.id===tid)tn=n;});
@@ -14524,42 +14568,28 @@ document.addEventListener("click",function(e){
   }
   else if(a==="sched-note-save"){
     if(photoBusyCount>0){setVoiceStatus("schedDayNote","⏳ 照片還在處理中，請等縮圖出現後再按儲存。",false);return;}
-    var nta=document.getElementById("schedDayNote"),ntxt=nta?nta.value.trim():"";
-    var nfin=document.getElementById("schedFavTitle"),nftitle=nfin?nfin.value.trim():"";
-    if(nftitle&&!state.favs.some(function(f){return f.date===date;})){
-      var nsegs=noteSegs(ntxt);
-      noteSegs(nftitle).forEach(function(x){if(nsegs.indexOf(x)<0)nsegs.push(x);});
-      ntxt=nsegs.join("\n");
-    }
-    if(!state.sched.dayNotes)state.sched.dayNotes={};
-    if(ntxt)state.sched.dayNotes[date]=ntxt;else delete state.sched.dayNotes[date];
-    var sphotos=(state.schedPhotoDraft!==null&&state.schedPhotoDraft!==undefined)?state.schedPhotoDraft.slice():dayPhotosOf(date).slice();
-    if(!state.sched.dayPhotos)state.sched.dayPhotos={};
-    if(sphotos.length)state.sched.dayPhotos[date]=sphotos;else delete state.sched.dayPhotos[date];
-    saveSched();
-    var favIdx=state.favs.findIndex(function(f){return f.date===date;});
-    var synced={changed:false};
-    if(ntxt){
-      var fsegs=noteSegs(ntxt).filter(function(x){return x!=="收藏的日子";});
-      var ftitle=fsegs.join("；");
-      if(favIdx>=0){
-        if(ftitle){setFavTitle(state.favs[favIdx],ftitle);saveFavs();synced={changed:true,created:false,title:ftitle};}
-      }else if(ftitle){
-        clearFavSuppress(date);
-        var nf2={date:date};setFavTitle(nf2,ftitle);state.favs.push(nf2);
-        state.favs.sort(function(x,y){return x.date<y.date?-1:1;});
-        saveFavs();synced={changed:true,created:true,title:ftitle};
-      }
-    }else if(favIdx>=0){
-      state.favs.splice(favIdx,1);saveFavs();
-    }
-    state.schedNoteDraft=null;
-    state.schedPhotoDraft=null;
-    state.schedDay=null;
-    state.notice=(!ntxt&&sphotos.length)?"照片已儲存到這天的小記事！"
-      :!ntxt?"這天的記事已清除。"
-      :"記事已儲存，排班、月曆與記事清單都已同步！";
-    state.schedPeopleOpen=false;state.schedCompanyOpen=false;render();
+    var nta=document.getElementById("schedDayNote"),ntxt=oneNoteText(nta?nta.value:"");
+    var ned=dayNoteEditing()||{orig:""},dsegs=daySegs(date),at=ned.orig?dsegs.indexOf(ned.orig):-1;
+    if(!ntxt){setVoiceStatus("schedDayNote","請先寫內容再儲存。",true);return;}
+    if(dsegs.some(function(x,i){return x===ntxt&&i!==at;})){setVoiceStatus("schedDayNote","這天已經有一樣的記事了。",true);return;}
+    if(at>=0)dsegs[at]=ntxt;else dsegs.push(ntxt);
+    commitDaySegs(date,dsegs);
+    state.schedNoteDraft=null;state.schedNoteEdit=null;
+    state.notice="記事已儲存，排班、月曆與記事清單都已同步！";
+    render();
+  }
+  else if(a==="sched-note-add"||a==="sched-note-edit"){
+    var eo=a==="sched-note-edit"?(daySegs(state.schedDay)[+val]||""):"";
+    state.schedNoteEdit={date:state.schedDay,orig:eo};state.schedNoteDraft=eo;render();
+    var eta=document.getElementById("schedDayNote");
+    if(eta){eta.focus();try{eta.setSelectionRange(eta.value.length,eta.value.length);}catch(ex){}}
+  }
+  else if(a==="sched-note-back"){state.schedNoteEdit=null;state.schedNoteDraft=null;render();}
+  else if(a==="sched-note-del-one"){
+    var xd=state.schedDay,xs=daySegs(xd),xt=xs[+val];
+    if(xt===undefined||!confirm("確定要刪除這一筆嗎？\n\n"+xt))return;
+    xs.splice(+val,1);commitDaySegs(xd,xs);
+    state.notice="已刪除一筆記事。";render();
   }
   else if(a==="sched-print"){exportSchedPdf();}
   else if(a==="sched-image"){exportSchedImage();}
