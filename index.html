@@ -803,7 +803,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v83</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v84</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -9829,6 +9829,67 @@ function parseSpokenDate(text,base){
   }
   return null;
 }
+/* ===== 記事裡的日期：起訖日、年份都交給 App 記，內容只留事情本身；幾點幾分 App 記不了，才留在文字裡 ===== */
+/* 「明年」存成實際年份，免得到了那一年還寫明年。mark：在換過的年份前做記號，給 parseNoteDates 用 */
+function spokenYears(text,base,mark){
+  var y=parseYmd(base||TODAY)[0],k=mark?"\u0001":"";
+  return String(text||"").replace(/大後年/g,k+(y+3)+"年").replace(/後年(?=\s*的?\s*(?:\d|[一二三四五六七八九十正]|國曆|農曆|底|初|春|夏|秋|冬))/g,k+(y+2)+"年")
+    .replace(/(^|[^光清分文聰])明年/g,function(a,p){return p+k+(y+1)+"年";}).replace(/今年(?!紀)/g,k+y+"年").replace(/去年/g,k+(y-1)+"年");
+}
+function noteIsBirthday(s){return typeof isBirthdayText==="function"&&isBirthdayText(s);}
+/* 回傳 {date 開始日, end 到期日或 "", due 只講了期限, text 拿掉日期後的內容}；沒有日期回傳 null */
+function parseNoteDates(text,base){
+  var today=base||TODAY,raw=String(text||"").trim();if(!raw)return null;
+  var rep=typeof parseRepeatRule==="function"&&parseRepeatRule(raw),old=noteIsBirthday(raw)||rep;
+  if(old){var r0=parseSpokenDate(raw,today);return r0?{date:r0.date,end:"",due:false,show:r0.show||r0.label,text:stripSpokenDate(raw,r0.label)||raw}:null;}
+  var s=spokenYears(raw,today,true),det=parseSpokenDate(s,today),clean=function(x){return x.replace(/\u0001/g,"");};if(!det)return null;
+  var N="(\\d{1,2}|[一二三四五六七八九廿十]{1,3})",label=det.label||"";
+  /* 只講「5號」時，辨識結果會多帶前一個字，還給內容 */
+  label=label.replace(/^[^\d一二三四五六七八九廿十兩](?=(?:\d{1,2}|[一二三四五六七八九廿十兩]{1,3})\s*[日號]$)/,"");
+  var i=label?s.indexOf(label):-1;if(i<0)return{date:det.date,end:"",due:false,show:clean(det.show||label),text:clean(s)};
+  var pre=s.slice(0,i).replace(/\u0001$/,""),post=s.slice(i+label.length),date=det.date,md=/月|\//.test(label)&&!/^20\d\d/.test(label)&&!/[個這本下]/.test(label),fixed=/^20\d\d/.test(label),m,y;
+  if(md&&((m=pre.match(/\u0001(20\d\d)年\s*的?\s*/))||(m=pre.match(/(20\d\d)年\s*的?\s*$/)))){
+    y=+m[1];if(y>=parseYmd(today)[0]){var q=parseYmd(date),c=validYmd(y,q[1],q[2]);if(c){date=c;fixed=true;pre=pre.replace(m[0],"");}}
+  }
+  /* 到期日：「到1月15號」「～15號」「至月底」；中間夾時間（3點到1月6號5點）時，時間留在內容 */
+  var p=parseYmd(date),end="",keep="",TM="(?:(?:上午|下午|早上|中午|晚上|凌晨)?\\s*(?:\\d{1,2}|[一二兩三四五六七八九十]{1,3})\\s*(?:點(?:半|\\s*\\d{1,2}\\s*分)?|[:：]\\d{2}))";
+  var h=post.match(new RegExp("^(\\s*"+TM+")?\\s*(?:開始|起)?\\s*(?:一直|直)?\\s*(?:到|至|[~～－–—-])\\s*"));
+  if(h){
+    var tail=post.slice(h[0].length),e,ey=p[0],em,ed,ye=false;
+    if((e=tail.match(new RegExp("^\u0001?(?:(20\\d{2})\\s*年\\s*的?\\s*)?"+N+"\\s*月\\s*(?:"+N+"\\s*[日號]?(?!\\d)|(底))")))){em=cnNumToInt(e[2]);ed=e[4]?new Date(Date.UTC(e[1]?+e[1]:ey,em,0)).getUTCDate():cnNumToInt(e[3]);if(e[1]){ey=+e[1];ye=true;}}
+    else if((e=tail.match(/^(\d{1,2})\/(\d{1,2})(?!\d)/))){em=+e[1];ed=+e[2];}
+    else if((e=tail.match(new RegExp("^"+N+"\\s*[日號]")))){em=p[1];ed=cnNumToInt(e[1]);if(ed<p[2]){em++;if(em>12){em=1;ey++;}}}
+    else if((e=tail.match(/^月底/))){em=p[1];ed=new Date(Date.UTC(ey,em,0)).getUTCDate();}
+    if(e){
+      /* 已經開始、還沒到期的（12/24 說 12/20 到 12/31），開始日算今年 */
+      if(md&&!fixed&&!ye){var by=parseYmd(today)[0],s1=validYmd(by,p[1],p[2]),e1=validYmd(by,em,ed);if(s1&&e1&&s1<=e1&&e1>=today){date=s1;ey=by;}}
+      end=validYmd(ey,em,ed);if(end&&end<date&&!ye)end=validYmd(ey+1,em,ed);
+      if(end&&end>date){post=tail.slice(e[0].length).replace(/^\s*(?:為止|截止|止)/,"");if(h[1])keep=h[1].trim()+(new RegExp("^\\s*"+TM).test(post)?"到":"");}
+      else end="";
+    }
+  }
+  var due=false;
+  if(!end){
+    if(/(?:截止到|截止|直到|到|至)\s*$/.test(pre)){due=true;pre=pre.replace(/(?:截止到|截止|直到|到|至)\s*$/,"");}
+    if((m=post.match(/^\s*(?:以前|之前|前|為止|截止|止)(?!往|後)/))){due=true;post=post.slice(m[0].length);}
+  }
+  var body=clean(stripSpokenDate(pre+keep+post,"")).replace(/^的\s*/,"").replace(/([，,、；;])\s*[，,、；;]+/g,"$1").trim();
+  return{date:date,end:end,due:due,show:clean(label),text:body||clean(s)};
+}
+/* 一段期間寫成「1/5-1/15止」 */
+function spanLabel(a,b){var x=parseYmd(a),y=parseYmd(b);return x[1]+"/"+x[2]+"-"+y[1]+"/"+y[2]+"止";}
+/* 寫進排班記事並同步收藏；有期間時，開始和到期兩天都放同一則「1/5-1/15止 …」，單一日期就只交給 App 記 */
+function saveSpokenNote(info,photos){
+  if(!state.sched.dayNotes)state.sched.dayNotes={};
+  var put=function(date,txt){
+    if(!txt)return;var pv=state.sched.dayNotes[date]||"";if(noteSegs(pv).indexOf(txt)>=0)return;
+    var mg=pv?pv+"\n"+txt:txt;state.sched.dayNotes[date]=mg;syncNoteToFav(date,mg);
+  };
+  var txt=info.end?spanLabel(info.date,info.end)+" "+(info.text||"📷 照片記事"):info.text;
+  put(info.date,txt);if(info.end)put(info.end,txt);
+  if(photos&&photos.length){if(!state.sched.dayPhotos)state.sched.dayPhotos={};state.sched.dayPhotos[info.date]=dayPhotosOf(info.date).concat(photos);}
+  saveSched();
+}
 var voiceRec=null,voiceTargetId="",voiceBtnEl=null,voiceSilenceTimer=null,VOICE_SILENCE_MS=6000;
 function voiceBtnHtml(targetId,label){
   var lbl=label||"🎤 語音輸入";
@@ -9930,20 +9991,21 @@ function toggleVoiceInput(targetId,btn){
         btn.textContent=btn.getAttribute("data-label")||"🎤 語音輸入";
         voiceBtnEl=null;
       }
-      var spoke=(finalChunk||lastSpoken||"").trim();
+      var spoke=(finalChunk||lastSpoken||"").trim();if(spoke&&!noteIsBirthday(spoke))spoke=spokenYears(spoke);
       var cur=document.getElementById(targetId);
       if(cur){
         if(spoke){
           cur.value=prefix+spoke;
           syncVoiceDraft(targetId,cur.value);
-          var det=(targetId==="voiceQuickInput"||(targetId==="noteInput"&&!state.editingNoteId))?parseSpokenDate(cur.value):null;
+          var det=(targetId==="voiceQuickInput"||(targetId==="noteInput"&&!state.editingNoteId))?parseNoteDates(cur.value):null;
           if(det&&targetId==="voiceQuickInput"&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
             var qdEl=document.getElementById("voiceQuickDate");
             if(qdEl)qdEl.value=det.date;
             if(state.voiceQuick)state.voiceQuick.date=det.date;
-            setVoiceStatus(targetId,"✅ 已自動辨識「"+(det.show||det.label)+"」→ "+prettyDate(det.date)+"，確認沒問題按「儲存記事」即可！",false);
+            var qeEl=document.getElementById("voiceQuickEnd");if(!(state.voiceQuick&&state.voiceQuick.manualEnd)){if(qeEl)qeEl.value=det.end;if(state.voiceQuick)state.voiceQuick.end=det.end;}
+            setVoiceStatus(targetId,"✅ 已自動辨識 "+prettyDate(det.date)+(det.end?" 到 "+prettyDate(det.end):det.due?"（到期日）":"")+"，確認沒問題按「儲存記事」即可！",false);
           }else if(det&&targetId==="noteInput"){
-            setVoiceStatus(targetId,"✅ 已自動辨識「"+(det.show||det.label)+"」→ "+prettyDate(det.date)+"，按「新增記事」會直接存到這一天！",false);
+            setVoiceStatus(targetId,"✅ 已自動辨識 "+prettyDate(det.date)+(det.end?" 到 "+prettyDate(det.end):det.due?"（到期日）":"")+"，按「新增記事」會直接存到這一天！",false);
           }else{
             setVoiceStatus(targetId,"✅ 語音已轉成文字，確認沒問題按儲存即可（想再補充可再按一次 🎤）。",false);
           }
@@ -10087,7 +10149,7 @@ function syncDraftBeforePhoto(ctx){
   if(ctx==="note"){var el=document.getElementById("noteInput");if(el)state.noteDraft=el.value;}
   else if(ctx==="quick"&&state.voiceQuick){
     var qe=document.getElementById("voiceQuickInput");if(qe)state.voiceQuick.text=qe.value;
-    var qd=document.getElementById("voiceQuickDate");if(qd)state.voiceQuick.date=qd.value;
+    var qd=document.getElementById("voiceQuickDate");if(qd)state.voiceQuick.date=qd.value;var qe2=document.getElementById("voiceQuickEnd");if(qe2)state.voiceQuick.end=qe2.value;
   }
   else if(ctx==="sched"){
     var se=document.getElementById("schedDayNote");if(se)state.schedNoteDraft=se.value;
@@ -10254,7 +10316,7 @@ function nextRepeatDate(start,rrule){
 }
 /* 記事欄文字裡有明寫日期就用它（從建立那天算起），沒有回傳空字串 */
 function noteOwnDate(text,created){
-  var r=parseSpokenDate(text,parseCreatedYmd(created));
+  var r=parseNoteDates(text,parseCreatedYmd(created));
   return r?r.date:"";
 }
 function fmtBirthdayTitle(person,kind,date){
@@ -10588,6 +10650,8 @@ function voiceQuickSheetHtml(){
     photoBusyHintHtml("quick")+photoThumbsHtml(vq.photos,"quick")+
     '<label for="voiceQuickDate">存到哪一天？（不選＝存進記事欄）</label>'+
     '<input type="date" id="voiceQuickDate" value="'+esc(vq.date||"")+'">'+
+    '<label for="voiceQuickEnd">到期日（沒有就留空；有填，兩天都會顯示這則）</label>'+
+    '<input type="date" id="voiceQuickEnd" value="'+esc(vq.end||"")+'">'+
     '<div class="vq-chips">'+
     '<button type="button" data-action="voice-quick-date" data-date="">不指定（記事欄）</button>'+
     '<button type="button" data-action="voice-quick-date" data-date="'+TODAY+'">今天</button>'+
@@ -12591,18 +12655,15 @@ function wxEqPlaceZh(s){
 function wxIsSnow(code){
   return (code>=71&&code<=77)||code===85||code===86;
 }
-/* 逐時卡片、日卡、趨勢卡都用這一個判定：來源說下雪（或雨夾雪），或 0° 以下、降水機率 10% 以上——這時真的降水多半是雪 */
-function wxHourSnow(h,isJpKr){
-  return wxSnowSure(h,isJpKr)||!!h&&typeof h.temp==="number"&&h.temp<=0&&h.prob>=10&&!(h.code>=95);
-}
-/* 來源預報本身就是雪或雨夾雪 */
-function wxSnowSure(h,isJpKr){
+/* 逐時卡片、日卡、趨勢卡都用這一個判定：0° 以下，而且來源說下雪、或降水機率 10% 以上；高於 0° 一律不標雪 */
+function wxSrcSnow(h){return !!h&&(wxIsSnow(h.code)||h.snow>0);}
+function wxHourSnow(h){
   if(!h)return false;
-  if(wxIsSnow(h.code))return true;
-  if(h.snow>0)return true;
-  if(isJpKr&&h.temp!=null&&h.temp<=2&&((h.prob>=50&&((h.code>=51&&h.code<=67)||(h.code>=80&&h.code<=82)))||(h.temp<=1&&h.prob>=60)))return true;
-  return h.temp!=null&&h.temp<=0&&((h.code>=51&&h.code<=67)||(h.code>=80&&h.code<=82));
+  return typeof h.temp!=="number"?wxSrcSnow(h):h.temp<=0&&(wxSrcSnow(h)||h.prob>=10);
 }
+/* 來源標雪、但氣溫高於 0°：不標雪，另外用文字說明，不把來源的訊息藏起來 */
+function wxWarmSnow(h){return wxSrcSnow(h)&&h.temp>0;}
+function wxWarmNote(l){var w=(l||[]).filter(wxWarmSnow);return w.length?'<p class="small dim" style="margin:6px 0 0">來源在 '+w[0].t.slice(11,16)+(w.length>1?"–"+w[w.length-1].t.slice(11,16)+" 之間":"")+' 有標雪，但氣溫高於 0°，所以不標 ❄️；仍可能有雨夾雪。</p>':"";}
 function wxProbIcon(code,temp){
   if(wxIsSnow(code))return "❄️";
   if(temp!=null&&temp<=0&&((code>=51&&code<=67)||(code>=80&&code<=82)))return "❄️";
@@ -12667,7 +12728,7 @@ var WX_POP_HI=60;
 function wxWet(h,jk){
   if(!h)return "";
   if(wxHourSnow(h,jk))return "snow";
-  var c=h.code;return c>=95?"storm":c>=51&&c<=57?"drizzle":(c>=61&&c<=67)||(c>=80&&c<=82)?"rain":"";
+  var c=h.code;return wxSrcSnow(h)?"rain":c>=95?"storm":c>=51&&c<=57?"drizzle":(c>=61&&c<=67)||(c>=80&&c<=82)?"rain":"";
 }
 function wxMd(t){return +t.slice(5,7)+"/"+ +t.slice(8,10)+" "+t.slice(11,16);}
 function wxSpan(a,b){return a===b?wxMd(a):wxMd(a)+"–"+(a.slice(0,10)===b.slice(0,10)?b.slice(11,16):wxMd(b));}
@@ -12678,14 +12739,15 @@ function wxAlign(d,jk){
   d.daily.forEach(function(x){
     var hs=(d.hourlyByDate[x.date]||[]).filter(function(h){return h.t>=t0;}),p=wxPeak(hs);if(!p)return;
     if(x.srcProb===undefined)x.srcProb=x.prob;x.prob=p.prob;x.peakAt=p.t;
-    x.wet=x.tmax<=0&&p.prob>=10||hs.some(function(h){return wxIsSnow(h.code)||h.prob>=30&&wxWet(h,jk)==="snow";})?"snow":"rain";
+    /* 最高機率那小時是雪→雪；別的時段才有雪→雨雪都有；冷但機率很低→中性 */
+    x.wet=wxHourSnow(p)?"snow":hs.some(wxHourSnow)?"mix":p.temp<=0?"cold":"rain";
   });
   if(b&&c.code>=51&&c.code<=57&&!wxWet(b,jk)&&!(b.prob>=WX_POP_HI)){c.srcCode=c.code;c.code=b.code;}
   return d;
 }
 function wxRain24(d,jk){
   var hs=d.hourly.slice(0,24),p=wxPeak(hs),hi=hs.filter(function(h){return h.prob>=WX_POP_HI;}),run=[],c=d.cur,z={};
-  hs.forEach(function(h,i){if(wxWet(h,jk)!=="snow"||h.prob<(wxSnowSure(h,jk)?10:30))return;var l=run[run.length-1];if(l&&l.i===i-1){l.b=h.t;l.i=i;}else run.push({a:h.t,b:h.t,i:i});});
+  hs.forEach(function(h,i){if(wxWet(h,jk)!=="snow"||h.prob<(wxSrcSnow(h)?10:30))return;var l=run[run.length-1];if(l&&l.i===i-1){l.b=h.t;l.i=i;}else run.push({a:h.t,b:h.t,i:i});});
   z.from=hs.length?hs[0].t:null;z.to=hs.length?hs[hs.length-1].t:null;
   z.pop_24h_max=p?p.prob:null;z.pop_24h_max_at=p?p.t:null;
   z.pop_24h_first_ge_60_at=hi.length?hi[0].t:null;z.pop_24h_last_ge_60_at=hi.length?hi[hi.length-1].t:null;
@@ -12693,7 +12755,7 @@ function wxRain24(d,jk){
   z.high=!!p&&p.prob>=WX_POP_HI;
   var sn=hi.filter(function(h){return wxWet(h,jk)==="snow";}).length;z.kind=!sn?"rain":sn===hi.length?"snow":"mixed";
   /* 「正在下」只看目前真的有降水的天氣現象，不用溫度和機率推測 */
-  z.precip_type_now=c.code>=51||c.snow>0?wxWet({code:c.code,snow:c.snow,temp:c.temp,prob:c.prob},jk)||"none":"none";
+  z.precip_type_now=wxSrcSnow(c)||c.temp<=0&&c.code>=51&&c.code<=82?"snow":c.code>=51?wxWet({code:c.code},jk)||"none":"none";
   z.snow=run;z.storm=hs.filter(function(h){return h.code>=95;})[0]||null;
   z.heavy=hs.filter(function(h){return(h.code===65||h.code===82)&&!(h.prob<30);})[0]||null;
   return z;
@@ -12724,20 +12786,20 @@ function wxTrend(d,jk){
   Object.keys(d.hourlyByDate).sort().forEach(function(k){d.hourlyByDate[k].forEach(function(h){if(h.t>=t0)all.push(h);});});
   var w=all.slice(48,96),z={},isN=function(v){return typeof v==="number";},avg=function(l){var a=l.map(function(h){return h.temp;}).filter(isN);return a.length<20?null:a.reduce(function(x,y){return x+y;},0)/a.length;};
   if(w.length<48)return null;
-  z.from=w[0].t;z.to=w[47].t;z.days=[];z.snow=z.sleet=false;var pk=null,lo=null,wp=wxPeak(w);z.anyPop=wp?wp.prob:null;z.anyPopAt=wp?wp.t:null;
+  z.from=w[0].t;z.to=w[47].t;z.days=[];z.snow=z.sleet=false;var pk=null,lo=null,warm=[],wp=wxPeak(w);z.anyPop=wp?wp.prob:null;z.anyPopAt=wp?wp.t:null;
   w.forEach(function(h){
     if(isN(h.temp)&&(!lo||h.temp<lo.temp))lo=h;
-    if(!(h.prob>=30)||wxWet(h,jk)!=="snow")return;
-    var k=h.t.slice(0,10);if(z.days.indexOf(k)<0)z.days.push(k);if(wxIsSnow(h.code)||h.code<51)z.snow=true;else z.sleet=true;if(!pk||h.prob>pk.prob)pk=h;
+    if(wxWarmSnow(h))warm.push(h);if(!wxHourSnow(h))return;
+    var k=h.t.slice(0,10);if(z.days.indexOf(k)<0)z.days.push(k);if(wxSrcSnow(h)||h.code<51)z.snow=true;else z.sleet=true;if(!pk||h.prob>pk.prob)pk=h;
   });
   z.pop=pk?pk.prob:null;z.popAt=pk?pk.t:null;z.min=lo?lo.temp:null;z.minAt=lo?lo.t:null;
   var a=avg(all.slice(0,24)),b=avg(w.slice(0,24)),c=avg(w.slice(24,48));z.drop=a===null||b===null||c===null?null:Math.round(a-Math.min(b,c));
-  z.cold=z.drop!==null&&z.drop>=WX_TREND_DROP;z.show=z.days.length>0||z.cold;return z;
+  z.cold=z.drop!==null&&z.drop>=WX_TREND_DROP;z.warm=warm.length?{from:warm[0].t,to:warm[warm.length-1].t,hours:warm.length}:null;z.show=z.days.length>0||z.cold||!!z.warm;return z;
 }
 function wxTrendHtml(d){
   var z=wxTrend(d,wxState.country!=="TW"),G=WX_REGION[wxState.country],md=function(k){return +k.slice(5,7)+"/"+ +k.slice(8,10);};if(!z||!z.show)return "";
-  var n=z.days.length?(z.snow?"❄️ "+z.days.map(md).join("、")+" 可能下雪"+(z.sleet?"或雨夾雪":""):"🌨️ "+z.days.map(md).join("、")+" 可能有雨夾雪")+"，降水機率最高 "+z.pop+"%（"+wxMd(z.popAt)+"）。":"";
-  return '<section class="wx-card wx-trend"><div class="wx-subhead"><h3>📉 後天起的趨勢（48–96 小時）</h3><a class="wx-link" href="'+G.warn+'" target="_blank" rel="noopener noreferrer">↗ '+G.wl+'</a></div><p class="small dim" style="margin:0 0 6px">'+wxMd(z.from)+"–"+wxMd(z.to)+'</p><div class="wx-trend-l">'+(n?'<div class="wx-alert warn">'+n+'</div>':"")+(z.cold?'<div class="wx-alert warn">🥶 明顯降溫：平均比未來 24 小時低約 '+z.drop+'°，最低約 '+z.min+'°（'+wxMd(z.minAt)+'）。</div>':z.min!==null?'<div class="wx-alert warn">🌡️ 最低約 '+z.min+'°（'+wxMd(z.minAt)+'）。</div>':"")+'</div><p class="small dim" style="margin:8px 0 0">'+(z.days.length?"":WX_TREND_SCOPE+"。<br>")+WX_TREND_NOTE+'</p></section>';
+  var n=z.days.length?(z.snow?"❄️ "+z.days.map(md).join("、")+" 可能下雪"+(z.sleet?"或雨夾雪":""):"🌨️ "+z.days.map(md).join("、")+" 可能有雨夾雪")+"；下雪時段的降水機率最高 "+z.pop+"%（"+wxMd(z.popAt)+"）。":"";
+  return '<section class="wx-card wx-trend"><div class="wx-subhead"><h3>📉 後天起的趨勢（48–96 小時）</h3><a class="wx-link" href="'+G.warn+'" target="_blank" rel="noopener noreferrer">↗ '+G.wl+'</a></div><p class="small dim" style="margin:0 0 6px">'+wxMd(z.from)+"–"+wxMd(z.to)+'</p><div class="wx-trend-l">'+(n?'<div class="wx-alert warn">'+n+'</div>':"")+(z.cold?'<div class="wx-alert warn">🥶 明顯降溫：平均比未來 24 小時低約 '+z.drop+'°，最低約 '+z.min+'°（'+wxMd(z.minAt)+'）。</div>':z.min!==null?'<div class="wx-alert warn">🌡️ 最低約 '+z.min+'°（'+wxMd(z.minAt)+'）。</div>':"")+'</div><p class="small dim" style="margin:8px 0 0">'+(z.warm?"來源在 "+wxSpan(z.warm.from,z.warm.to)+" 之間有標雪，但氣溫高於 0°，不算降雪；仍可能有雨夾雪。<br>":"")+(z.anyPop>0?"整個區間（雨和雪合計）的降水機率最高 "+z.anyPop+"%（"+wxMd(z.anyPopAt)+"）"+(z.days.length?"，和上面的下雪時段分開統計":"")+"。<br>":"")+(z.days.length?"":WX_TREND_SCOPE+"。<br>")+WX_TREND_NOTE+'</p></section>';
 }
 /* 圖沒讀到時照實說，不留空白 */
 var WX_NO_RADAR="缺雷達資料，僅供預報參考";
@@ -13431,7 +13493,7 @@ function wxShWeather(){
       wxState.selDate=x.date;var h=wxShStatic(weatherTabHtml()).querySelector(".wx-hourly"),e=document.createElement("details"),s=document.createElement("summary");if(!h)return;
       rows[i].classList.remove("sel");rows[i].replaceWith(e);s.appendChild(rows[i]);e.appendChild(s);
       if(A.bad||A.w.length||A.m.length)s.insertAdjacentHTML("beforeend",wxShFlag(A));
-      if(!A.bad){wxShHours(h,d.hourlyByDate[x.date]);e.appendChild(h);if(h.querySelector(".wx-hr-snow"))e.insertAdjacentHTML("beforeend",'<p class="wx-audit">❄️＝預報下雪或雨夾雪，或氣溫 0° 以下、有降水時多半是雪；% 是降水機率，雨雪合計。</p>');}
+      if(!A.bad){wxShHours(h,d.hourlyByDate[x.date]);e.appendChild(h);if(h.querySelector(".wx-hr-snow"))e.insertAdjacentHTML("beforeend",'<p class="wx-audit">❄️＝氣溫 0° 以下，而且來源預報下雪或降水機率 10% 以上；% 是降水機率，雨雪合計。</p>');e.insertAdjacentHTML("beforeend",wxWarmNote(d.hourlyByDate[x.date]));}
       else e.insertAdjacentHTML("beforeend",'<p class="wx-audit bad">這一天的逐時資料不列出，請重新匯出。</p>');
     });
     main.querySelectorAll("section").forEach(function(s){
@@ -13555,7 +13617,7 @@ function wxShBuild(){
     official_warning_url:G.warn,units:{temperature:"°C",apparent_temperature:"°C",wind_speed:"km/h",precipitation_probability:"%",precipitation_probability_definition:"降水機率，雨雪合計；來源沒有單獨的降雪機率",wind_speed_precision:{current:"0.1 km/h，與來源相同",airports:"四捨五入到整數 km/h"},rainfall_map:c==="TW"?"mm":null,typhoon_wind:"m/s",pressure:"hPa",depth:"km"},
     counts:{hourly:wxState.data.hourly.length,daily:Math.min(10,wxState.data.daily.length),typhoons:tn,active_typhoons:wxTy.list?on:null,earthquakes:en,region_scope:c,historical_typhoon_excluded:wxShFar?{name:wxShFar.name,closest_km:wxShFar.km,limit_km:WX_SH_NEAR}:null},
     rain_24h:{source:"hourly",from:z.from,to:z.to,threshold:WX_POP_HI,pop_24h_max:z.pop_24h_max,pop_24h_max_at:z.pop_24h_max_at,pop_24h_first_ge_60_at:z.pop_24h_first_ge_60_at,pop_24h_last_ge_60_at:z.pop_24h_last_ge_60_at,precip_type_now:z.precip_type_now,snow_periods:z.snow.map(function(r){return{from:r.a,to:r.b};}),current_adjusted:cu.srcCode===undefined?null:{source_code:cu.srcCode,used_code:cu.code,reason:"同一小時的逐時預報沒有雨，且降雨機率不到 60%"},radar_missing:"@@RADAR@@"},
-    trend_48_96h:tr?{from:tr.from,to:tr.to,shown:tr.show,snow_days:tr.days,type:tr.snow&&tr.sleet?"snow/sleet":tr.snow?"snow":tr.sleet?"sleet":"none",evaluates:["cooling","snow"],scope_note:WX_TREND_SCOPE,pop_max:tr.pop,pop_max_at:tr.popAt,pop_max_scope:"只計降雪或雨夾雪時段；null 表示視窗內沒有這種時段，不是降水機率為零",window_pop_max:tr.anyPop,window_pop_max_at:tr.anyPopAt,min_temp_c:tr.min,min_temp_at:tr.minAt,mean_drop_c:tr.drop,drop_threshold_c:WX_TREND_DROP,note:WX_TREND_NOTE,official_warning_url:G.warn}:null,
+    trend_48_96h:tr?{from:tr.from,to:tr.to,shown:tr.show,snow_days:tr.days,type:tr.snow&&tr.sleet?"snow/sleet":tr.snow?"snow":tr.sleet?"sleet":"none",evaluates:["cooling","snow"],scope_note:WX_TREND_SCOPE,pop_max:tr.pop,pop_max_at:tr.popAt,pop_max_scope:"只計 snow_days 的降雪或雨夾雪時段；null 表示視窗內沒有這種時段，不是降水機率為零",window_pop_max:tr.anyPop,window_pop_max_at:tr.anyPopAt,window_pop_max_scope:"視窗內全部時段，雨和雪合計；和 pop_max 分開統計，兩者可以不同",snow_rule:"氣溫 <= 0°C，且來源為雪或降水機率 >= 10%",source_snow_above_zero:tr.warm,min_temp_c:tr.min,min_temp_at:tr.minAt,mean_drop_c:tr.drop,drop_threshold_c:WX_TREND_DROP,note:WX_TREND_NOTE,official_warning_url:G.warn}:null,
     audit:{slice_errors:wxShA.bad,tolerance_c:WX_AUD_TOL,days_minor:wxShA.n,days_warning:wxShA.warn,overlap_check:{from:wxShA.same.from,to:wxShA.same.to,hours:wxShA.same.hours,mismatched:wxShA.same.bad,result:wxShA.same.bad?"切片待確認":"同一筆預報，數值一致"},days_flagged:Object.keys(wxShA.days).filter(function(k){var a=wxShA.days[k];return a.bad||a.w.length||a.m.length;}).map(function(k){var a=wxShA.days[k];return{date:k,severity:a.bad?"error":a.w.length?"warning":"minor",max_temp_diff_c:a.dt,error:a.bad||null,warnings:a.w,notes:a.m};})},content_order:["metadata","weather","typhoon","earthquake","images"],reader_note:"圖片資料放在檔案最後。讀不到 id=wx-end 不一定是檔案截斷，也可能是閱讀工具有長度限制；請用瀏覽器開啟確認。",integrity:{images_expected:"@@IMGX@@",images_saved:"@@IMGS@@",verified_by:"逐張解碼檔案裡的圖片內容",radar_expected:"@@RADX@@",radar_saved:"@@RADS@@",images:"@@IMGL@@",radar_missing:"@@RADAR@@",data_completeness:"@@DATA@@",images_completeness:"@@IMGC@@",end_markers:["w-end","t-end","e-end","i-end","wx-end"]},completeness:"@@DONE@@",missing:"@@MISS@@"};
   var coast=/href="#c"/.test(body)?'<svg width="0" height="0" class="wx-sh-defs" aria-hidden="true"><defs><path id="c" vector-effect="non-scaling-stroke" d="'+WX_TY_COAST+'"/></defs></svg>':"";
   var css=':root{--dim:rgba(244,246,251,.65);color-scheme:dark}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{overflow-x:hidden;overflow-x:clip}body{margin:0;background:#0c0d1f;color:#f4f6fb;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.5}main{max-width:720px;margin:0 auto;padding:10px 8px 28px}.dim{color:var(--dim)}.small{font-size:14px}\n'+wxShCss()+
@@ -13748,13 +13810,13 @@ function weatherTabHtml(){
     var hrTitle=selDate?(wxFmtDay(selDate)+"・逐時預報 (00:00–23:00)"):"未來 24 小時逐時預報";
     var hrList=selDate?((d.hourlyByDate&&d.hourlyByDate[selDate])||[]):d.hourly;
     html+='<section class="wx-card" id="wxHourlyCard"><div class="wx-subhead"><h3 style="font-size:16px">'+esc(hrTitle)+'</h3>'+(selDate?'<button type="button" class="wx-pill wx-backnow" data-wx="reset-day">回到現在</button>':'')+'</div>'+
-      (hrList.length?'<div class="wx-hourly" id="wxHourlyScroll">'+hrList.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?'<div class="wx-hr-snow">❄️'+h.prob+'%</div>':'<div style="font-size:12px;color:#7dd3fc;font-weight:700">'+(h.temp<=0?"💧":"🌧️")+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div>':'<p class="dim" style="margin:4px 0 0">此日期僅提供單日預報，無逐時資料。</p>')+'</section>';
+      (hrList.length?'<div class="wx-hourly" id="wxHourlyScroll">'+hrList.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?'<div class="wx-hr-snow">❄️'+h.prob+'%</div>':'<div style="font-size:12px;color:#7dd3fc;font-weight:700">'+(h.temp<=0?"💧":"🌧️")+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':wxWarmSnow(h)?'🌧️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div>':'<p class="dim" style="margin:4px 0 0">此日期僅提供單日預報，無逐時資料。</p>')+wxWarmNote(hrList)+'</section>';
     var vis=d.daily.slice(0,10),r24=wxRain24(d,isJpKr);
     var mn=Math.min.apply(null,vis.map(function(x){return x.tmin;})),mx=Math.max.apply(null,vis.map(function(x){return x.tmax;}));if(mx===mn)mx=mn+1;
     html+='<section class="wx-card"><div class="wx-subhead"><h3>10 日預報</h3><span class="dim" style="font-size:12px">'+(r24.pop_24h_max==null?"":"24 小時內最高 "+r24.pop_24h_max+"%（"+wxMd(r24.pop_24h_max_at)+"）")+'</span></div>';
-    html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),pIc=x.wet?(x.wet==="snow"?"❄️":x.tmax<=0?"💧":"🌧️"):wxProbIcon(x.code,x.tmin),isSn=(pIc==="❄️");
+    html+=vis.map(function(x,i){var dm=wxWmo(x.code,1),pIc=x.wet?({snow:"❄️",mix:"🌧️❄️",cold:"💧"}[x.wet]||"🌧️"):wxProbIcon(x.code,x.tmin),isSn=pIc.indexOf("❄️")>=0;
       var isSel=(i===0&&!selDate)||(i>0&&selDate===x.date);
-      return '<div class="wx-dayrow'+(i===0?" today":"")+(isSn?" is-snow":"")+(isSel?" sel":"")+'" role="button" tabindex="0" data-wx="pick-day" data-wx-val="'+(i===0?"":x.date)+'" aria-pressed="'+(isSel?"true":"false")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b></div><div style="text-align:center;font-size:20px;line-height:1">'+dm.e+'</div><div style="text-align:center;font-size:13px;color:'+(isSn?"#e0f2fe":"#7dd3fc")+';font-weight:700;white-space:nowrap">'+pIc+' '+(pIc==="🌧️"?"降雨 ":"降水 ")+x.prob+'%</div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:8px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
+      return '<div class="wx-dayrow'+(i===0?" today":"")+(isSn?" is-snow":"")+(isSel?" sel":"")+'" role="button" tabindex="0" data-wx="pick-day" data-wx-val="'+(i===0?"":x.date)+'" aria-pressed="'+(isSel?"true":"false")+'"><div><b>'+(i===0?"今天":wxFmtDay(x.date))+'</b></div><div style="text-align:center;font-size:20px;line-height:1">'+(wxIsSnow(x.code)&&!isSn?"🌧️":dm.e)+'</div><div style="text-align:center;font-size:13px;color:'+(isSn?"#e0f2fe":"#7dd3fc")+';font-weight:700;white-space:nowrap">'+pIc+' '+(pIc==="🌧️"?"降雨 ":"降水 ")+x.prob+'%</div><div style="text-align:right;font-weight:800"><span class="dim" style="font-weight:600;margin-right:8px">'+x.tmin+'°</span>'+x.tmax+'°</div></div>';
     }).join("");
     html+='</section>';
   }
@@ -14020,33 +14082,23 @@ document.addEventListener("click",function(e){
     var qtxt=qta?qta.value.trim():"";
     var qdi=document.getElementById("voiceQuickDate");
     var qdate=qdi?qdi.value.trim():"";
-    if(qtxt&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
-      var detQ=parseSpokenDate(qtxt);
-      if(detQ){
-        if(!qdate)qdate=detQ.date;
-        if(qdate===detQ.date){
-          var strippedQ=stripSpokenDate(qtxt,detQ.label);
-          if(strippedQ)qtxt=strippedQ;
-        }
-      }
+    var qei=document.getElementById("voiceQuickEnd"),qend=qei?qei.value.trim():"",qdue=false,vqs=state.voiceQuick||{};
+    var infoQ=qtxt?parseNoteDates(qtxt):null;
+    if(infoQ){
+      if(!qdate&&!vqs.manualDate)qdate=infoQ.date;
+      if(!qend&&!vqs.manualEnd&&infoQ.end&&qdate&&infoQ.end>qdate)qend=infoQ.end;
+      if(qdate===infoQ.date){qtxt=infoQ.text;qdue=infoQ.due;}
     }
+    if(qtxt&&!noteIsBirthday(qtxt))qtxt=spokenYears(qtxt);
+    if(!qdate&&qend){qdate=qend;qend="";qdue=true;}
+    if(qend&&qend<qdate){setVoiceStatus("voiceQuickInput","到期日比開始那天還早，請改一下日期。",true);return;}
+    if(qend===qdate||noteIsBirthday(qtxt))qend="";
     var qphotos=(state.voiceQuick&&Array.isArray(state.voiceQuick.photos))?state.voiceQuick.photos.slice():[];
     if(!qtxt&&!qphotos.length){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話、拍照或輸入內容。",true);return;}
     if(qdate&&/^\d{4}-\d{2}-\d{2}$/.test(qdate)){
-      if(qtxt){
-        if(!state.sched.dayNotes)state.sched.dayNotes={};
-        var prevN=state.sched.dayNotes[qdate]||"";
-        var mergedN=prevN?(prevN+"\n"+qtxt):qtxt;
-        state.sched.dayNotes[qdate]=mergedN;
-        syncNoteToFav(qdate,mergedN);
-      }
-      if(qphotos.length){
-        if(!state.sched.dayPhotos)state.sched.dayPhotos={};
-        state.sched.dayPhotos[qdate]=dayPhotosOf(qdate).concat(qphotos);
-      }
-      saveSched();
+      saveSpokenNote({date:qdate,end:qend,due:qdue,text:qtxt},qphotos);
       state.voiceQuick=null;
-      state.notice="快速記事已存入 "+prettyDate(qdate)+"（排班與收藏已同步）！";
+      state.notice="快速記事已存入 "+prettyDate(qdate)+(qend?"，到期日 "+prettyDate(qend)+" 也會顯示":"")+"（排班與收藏已同步）！";
       render();
     }else{
       var nowV=new Date();
@@ -14097,23 +14149,14 @@ document.addEventListener("click",function(e){
     var text=ta?ta.value.trim():"";
     var nphotos=Array.isArray(state.notePhotos)?state.notePhotos.slice():[];
     if(!text&&!nphotos.length){state.notice="記事是空的，先寫一點或拍張照再存。";state.noteDraft="";render();return;}
+    if(text&&!noteIsBirthday(text)&&!parseNoteDates(text))text=spokenYears(text);
     var saveText=text||"📷 照片記事";
     if(!state.editingNoteId&&text){
-      var detH=parseSpokenDate(text);
+      var detH=parseNoteDates(text);
       if(detH){
-        var saveH=stripSpokenDate(text,detH.label)||text;
-        if(!state.sched.dayNotes)state.sched.dayNotes={};
-        var prevH=state.sched.dayNotes[detH.date]||"";
-        var mergedH=prevH?(prevH+"\n"+saveH):saveH;
-        state.sched.dayNotes[detH.date]=mergedH;
-        if(nphotos.length){
-          if(!state.sched.dayPhotos)state.sched.dayPhotos={};
-          state.sched.dayPhotos[detH.date]=dayPhotosOf(detH.date).concat(nphotos);
-        }
-        saveSched();
-        syncNoteToFav(detH.date,mergedH);
+        saveSpokenNote(detH,nphotos);
         state.noteDraft="";state.notePhotos=[];
-        state.notice="✅ 已自動辨識「"+(detH.show||detH.label)+"」，存到 "+prettyDate(detH.date)+"（排班、月曆與記事清單都看得到）！";
+        state.notice="✅ 已自動辨識日期，存到 "+prettyDate(detH.date)+(detH.end?"，到期日 "+prettyDate(detH.end)+" 也會顯示":detH.due?"（到期日）":"")+"（排班、月曆與記事清單都看得到）！";
         render();
         return;
       }
@@ -14680,6 +14723,7 @@ document.addEventListener("change",function(e){
   else if(k==="sched-month"&&el.value){state.schedView={y:state.schedView.y,m:parseInt(el.value,10)};state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;render();}
 });
 document.addEventListener("change",function(e){
+  if(e.target&&e.target.id==="voiceQuickEnd"&&state.voiceQuick){state.voiceQuick.end=e.target.value||"";state.voiceQuick.manualEnd=true;}
   if(e.target&&e.target.id==="voiceQuickDate"&&state.voiceQuick){
     state.voiceQuick.date=e.target.value||"";
     state.voiceQuick.manualDate=true;
