@@ -499,10 +499,13 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-shell{background:linear-gradient(180deg,#1b1c3e 0%,#12132c 52%,#0c0d1f 100%);color:#f4f6fb;border-radius:20px;padding:10px;border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 36px rgba(0,0,0,.32);margin:4px 0 12px;max-width:100%;overflow-x:hidden;box-sizing:border-box}
 .wx-shell *{box-sizing:border-box}
 .wx-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:16px;padding:12px;margin-top:10px;max-width:100%;overflow-x:hidden}
-.wx-tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:3px;margin:0;min-width:0;max-width:100%}
-.wx-tab{border:0;background:transparent;color:rgba(244,246,251,.78);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.wx-tabs{display:inline-flex;flex:0 0 auto;gap:2px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:3px;margin:0;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.wx-tabs::-webkit-scrollbar{display:none}
+.wx-tab{flex:0 0 auto;border:0;background:transparent;color:rgba(244,246,251,.78);border-radius:999px;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .wx-tab.on{background:#fff;color:#141530}
-.wx-topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-bottom:10px}
+.wx-topbar{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.wx-topbar-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+@media(max-width:420px){.wx-tab{padding:5px 8px;font-size:12.5px}.wx-topbar-actions .wx-pill{padding:5px 9px!important;font-size:12.5px}}
 .wx-search{position:relative;margin-bottom:10px}
 .wx-search input{width:100%;font-size:15px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#f4f6fb;box-sizing:border-box;outline:none}
 .wx-search input::placeholder{color:rgba(244,246,251,.55)}
@@ -806,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v92</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v93</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13863,7 +13866,7 @@ function weatherTabHtml(){
   if(wxState.apCountry!==wxState.country&&!wxState.apLoading)setTimeout(function(){wxLoadAirports(false);},0);
   var loc=wxState.loc,d=wxState.data,isFav=wxState.favs.some(function(f){return f.id===loc.id;});
   var html='<div class="wx-shell" aria-label="台日韓即時天氣">';
-  html+='<div class="wx-topbar"><div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><div style="display:flex;gap:6px"><button type="button" class="wx-pill" data-wxshare="1" style="padding:6px 11px">📤 分享</button><button type="button" class="wx-pill" data-wx="refresh" aria-label="更新" style="padding:6px 11px">↻</button></div></div>';
+  html+='<div class="wx-topbar"><div class="wx-tabs">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><div class="wx-topbar-actions"><button type="button" class="wx-pill" data-wxshare="1" style="padding:6px 11px">📤 分享</button><button type="button" class="wx-pill" data-wx="refresh" aria-label="更新" style="padding:6px 11px">↻</button></div></div>';
   html+='<div class="wx-ent">'+wxTyEntryHtml()+wxEqEntryHtml()+'</div>';
   html+='<div class="wx-search"><input type="text" id="wxSearchInput" value="'+esc(wxState.query)+'" placeholder="🔍 搜尋台日韓鄉鎮市區（例：礁溪、京都、釜山）" autocomplete="off">';
   if(wxState.query.trim()){
