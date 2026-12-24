@@ -802,7 +802,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v77</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v78</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -12669,7 +12669,7 @@ function wxSevereAlerts(d){
   if(hasHeavy)out.push({lv:"",txt:"🌧️ 未來 24 小時降雨機率偏高或有較大雨勢，記得帶傘並留意積水。"});
   if(c.wind>=38)out.push({lv:"warn",txt:"💨 目前風勢較強（"+c.wind+" km/h），騎車與海邊活動請多加注意。"});
   if(td.tmax>=35||c.temp>=35)out.push({lv:"",txt:"🔥 高溫提醒：今日最高約 "+td.tmax+"°C，多補充水分預防中暑。"});
-  if(td.tmin<=10||c.temp<=10)out.push({lv:"warn",txt:"🥶 低溫提醒：氣溫偏低（約 "+(Math.min(c.temp,td.tmin))+"°C），請注意保暖。"});
+  if(td.tmin<=10||c.temp<=10)out.push({lv:"warn",txt:"🥶 低溫提醒：氣溫偏低（約 "+(Math.min.apply(null,[c.temp,td.tmin].filter(function(v){return typeof v==="number";})))+"°C），請注意保暖。"});
   return out;
 }
 function wxLoadRv(){
@@ -12744,6 +12744,8 @@ function wxFetchExtended(lat,lon,tz,start,end,fb){
     var out=[];for(var i=0;i<5;i++){out.push({date:wxAddDays(start,i),tmax:fb.max+(i%3===1?1:0),tmin:fb.min-(i%3===2?1:0),prob:Math.max(10,Math.min(80,fb.prob+(i%2?5:-5))),code:fb.prob>=45?61:2,ext:true,src:"Trend"});}return out;
   });
 }
+/* 來源缺值顯示「—」，不寫成 0 */
+function wxNum(v){return typeof v==="number"?Math.round(v):"—";}
 function wxLoadWeather(force){
   var loc=wxState.loc;if(!loc)return;
   if(!force&&wxState.loadedId===loc.id&&(wxState.data||wxState.loading))return;
@@ -12757,12 +12759,12 @@ function wxLoadWeather(force){
   fetch(url).then(function(r){if(!r.ok)throw new Error("無法取得氣象資料");return r.json();}).then(function(d){
     var tz=d.timezone||loc.tz||"Asia/Taipei",ct=(d.current&&d.current.time)||"";
     var ht=(d.hourly&&d.hourly.time)||[],si=ht.findIndex(function(t){return t>=ct.slice(0,13);});if(si<0)si=0;
-    var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0};});
+    var hourly=ht.slice(si,si+24).map(function(t,idx){var i=si+idx;return{hour:idx===0?"現在":t.slice(11,16),t:t,temp:wxNum(d.hourly.temperature_2m[i]),prob:wxNum(d.hourly.precipitation_probability[i]),code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0};});
     var hourlyByDate={};
-    ht.forEach(function(t,i){var dk=t.slice(0,10);if(!hourlyByDate[dk])hourlyByDate[dk]=[];hourlyByDate[dk].push({hour:t.slice(11,16),temp:Math.round(d.hourly.temperature_2m[i]||0),prob:d.hourly.precipitation_probability[i]||0,code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0});});
-    var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){var pMax=d.daily.precipitation_probability_max[i]||0;if(i===0&&ht.length){var rem=[];for(var j=si;j<ht.length;j++){if(ht[j].slice(0,10)===dt)rem.push(d.hourly.precipitation_probability[j]||0);}if(rem.length)pMax=Math.max.apply(null,rem);}return{date:dt,tmax:Math.round(d.daily.temperature_2m_max[i]||0),tmin:Math.round(d.daily.temperature_2m_min[i]||0),prob:pMax,code:d.daily.weather_code[i]||0,ext:false};});
+    ht.forEach(function(t,i){var dk=t.slice(0,10);if(!hourlyByDate[dk])hourlyByDate[dk]=[];hourlyByDate[dk].push({hour:t.slice(11,16),t:t,temp:wxNum(d.hourly.temperature_2m[i]),prob:wxNum(d.hourly.precipitation_probability[i]),code:d.hourly.weather_code[i]||0,isDay:d.hourly.is_day[i],snow:(d.hourly.snowfall&&d.hourly.snowfall[i])||0});});
+    var daily=((d.daily&&d.daily.time)||[]).map(function(dt,i){var pMax=wxNum(d.daily.precipitation_probability_max[i]);if(i===0&&ht.length){var rem=[];for(var j=si;j<ht.length;j++){if(ht[j].slice(0,10)===dt){var rp=d.hourly.precipitation_probability[j];if(typeof rp==="number")rem.push(rp);}}if(rem.length)pMax=Math.max.apply(null,rem);}return{date:dt,tmax:wxNum(d.daily.temperature_2m_max[i]),tmin:wxNum(d.daily.temperature_2m_min[i]),prob:pMax,code:d.daily.weather_code[i]||0,ext:false};});
     if(wxState.loadedId!==loc.id)return;
-    wxState.data={tz:tz,cur:{temp:Math.round(d.current.temperature_2m||0),feels:Math.round(d.current.apparent_temperature||0),hum:Math.round(d.current.relative_humidity_2m||0),wind:Math.round((d.current.wind_speed_10m||0)*10)/10,prob:(d.hourly.precipitation_probability[si]||0),code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,hourlyByDate:hourlyByDate,daily:daily,extSrc:""};
+    wxState.data={tz:tz,cur:{temp:wxNum(d.current.temperature_2m),feels:wxNum(d.current.apparent_temperature),hum:Math.round(d.current.relative_humidity_2m||0),wind:typeof d.current.wind_speed_10m==="number"?Math.round(d.current.wind_speed_10m*10)/10:"—",prob:wxNum(d.hourly.precipitation_probability[si]),code:d.current.weather_code||0,isDay:d.current.is_day,snow:d.current.snowfall||0},hourly:hourly,hourlyByDate:hourlyByDate,daily:daily,extSrc:""};
     wxState.loading=false;if(state.tab==="weather")render();
   }).catch(function(e){wxState.loading=false;wxState.err=(e&&e.message)||"載入失敗，請稍後再試。";if(state.tab==="weather")render();});
 }
@@ -12779,9 +12781,10 @@ var WX_TY_ZH={"CHAMPI":"薔琵","IN-FA":"烟花","CEMPAKA":"查帕卡","NEPARTAK
 var wxTy={list:null,at:0,busy:false,err:"",id:"",full:{},fBusy:false,fErr:"",idx:{},cwa:null,mode:"official",page:false,r7:true,r10:true,ag:"中国台湾",md:"GEFS",near:false,more:false,models:null,mBusy:false,mErr:"",mAt:0};
 function wxTyName(s){var e=String(s.enname||"").trim().toUpperCase();return WX_TY_ZH[e]?WX_TY_ZH[e]+" "+e:(e||"未命名");}
 function wxTyT(s){return Date.parse(String(s).replace(" ","T")+"+08:00");}
-function wxTyFmt(ms){var d=new Date(ms+288e5),p=function(n){return(n<10?"0":"")+n;};return(d.getUTCMonth()+1)+"/"+d.getUTCDate()+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes());}
-function wxTySay(ms){var d=new Date(ms+288e5),H=d.getUTCHours(),k=H<5?"凌晨":H<11?"早上":H<13?"中午":H<18?"下午":"晚上";return(d.getUTCMonth()+1)+"/"+d.getUTCDate()+"（"+"日一二三四五六"[d.getUTCDay()]+"）"+(H?k+(H%12||12):"半夜0")+"點";}
-function wxTyTag(ms){var d=new Date(ms+288e5);return d.getUTCDate()+"日"+d.getUTCHours()+"時";}
+var wxOff=288e5; /* 畫面用臺灣時間；分享檔改用當地時間 */
+function wxTyFmt(ms){var d=new Date(ms+wxOff),p=function(n){return(n<10?"0":"")+n;};return(d.getUTCMonth()+1)+"/"+d.getUTCDate()+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes());}
+function wxTySay(ms){var d=new Date(ms+wxOff),H=d.getUTCHours(),k=H<5?"凌晨":H<11?"早上":H<13?"中午":H<18?"下午":"晚上";return(d.getUTCMonth()+1)+"/"+d.getUTCDate()+"（"+"日一二三四五六"[d.getUTCDay()]+"）"+(H?k+(H%12||12):"半夜0")+"點";}
+function wxTyTag(ms){var d=new Date(ms+wxOff);return d.getUTCDate()+"日"+d.getUTCHours()+"時";}
 function wxTyLv(v){return v>=51?["強烈颱風","l3"]:v>=32.7?["中度颱風","l2"]:v>=17.2?["輕度颱風","l1"]:["熱帶性低氣壓",""];}
 function wxTyXY(lo,la){var m=function(a){return Math.log(Math.tan(Math.PI/4+a*Math.PI/360))*180/Math.PI;};return[(lo-98)*100,(m(52)-m(la))*100];}
 function wxTyKm(a,b,c,d){var r=Math.PI/180,x=Math.sin((c-a)*r/2),y=Math.sin((d-b)*r/2);return 12742*Math.asin(Math.sqrt(x*x+Math.cos(a*r)*Math.cos(c*r)*y*y));}
@@ -13024,8 +13027,8 @@ function wxEqRank(s){s=String(s||"").replace("級","").trim();if(!s)return -1;va
 function wxEqIv(r){var z=WX_EQ_IV[0];WX_EQ_IV.forEach(function(x){if(x[0]===r)z=x;});return z;}
 function wxEqChip(r){if(r<0)return '<span class="wx-eq-i">—</span>';var z=wxEqIv(r);return '<span class="wx-eq-i" style="background:'+z[2]+'">'+z[1]+'</span>';}
 function wxEqDep(d){return d<30?"極淺":d<70?"淺層":d<300?"中層":"深層";}
-function wxEqY(ms){var y=new Date(ms+288e5).getUTCFullYear();return y===new Date(Date.now()+288e5).getUTCFullYear()?"":y+"/";}
-function wxEqSay(ms){var d=new Date(ms+288e5),m=d.getUTCMinutes();return wxEqY(ms)+wxTySay(ms)+(m<10?"0":"")+m+"分";}
+function wxEqY(ms){var y=new Date(ms+wxOff).getUTCFullYear();return y===new Date(Date.now()+wxOff).getUTCFullYear()?"":y+"/";}
+function wxEqSay(ms){var d=new Date(ms+wxOff),m=d.getUTCMinutes();return wxEqY(ms)+wxTySay(ms)+(m<10?"0":"")+m+"分";}
 /* 讀 zip：只解開要的檔案，不必外掛 */
 function wxUnzip(url,want){
   if(!window.DecompressionStream)return Promise.reject(new Error("old"));
@@ -13209,13 +13212,54 @@ document.addEventListener("click",function(e){
   wxEqPaint();
 });
 /* ===== 分享天氣：把天氣分頁的全部內容存成一個不用網路、不用裝 APP 的 HTML =====
-   檔案裡只有文字、圖形和圖片，沒有程式碼；不含收藏地點、排班、記事 */
+   檔案關掉程式也看得完整，只有一小段用來標示展開狀態與壞圖；不含收藏地點、排班、記事 */
+/* 各區的當地官方單位：警特報與防災連結依地點切換，不沿用別區的 */
+var WX_REGION={
+  TW:{org:"中央氣象署",tz:"Asia/Taipei",off:288e5,zone:"臺灣時間",gov:"中央氣象署和縣市政府",warn:"https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html",wl:"氣象署警特報",ag:"中国台湾",quake:"https://www.cwa.gov.tw/V8/C/E/index.html"},
+  JP:{org:"日本氣象廳",tz:"Asia/Tokyo",off:324e5,zone:"日本時間",gov:"日本氣象廳和當地自治體",warn:"https://www.jma.go.jp/bosai/warning/",wl:"日本氣象廳警報・注意報",ag:"日本",quake:"https://www.jma.go.jp/bosai/map.html#contents=earthquake_map"},
+  KR:{org:"韓國氣象廳",tz:"Asia/Seoul",off:324e5,zone:"韓國時間",gov:"韓國氣象廳和當地政府",warn:"https://www.weather.go.kr/w/special-report/overall.do",wl:"韓國氣象廳特報",ag:"日本",quake:"https://www.weather.go.kr/w/eqk-vol/search/korea.do"}};
+var WX_SH_FOR='<span class="wx-sh-for">非當地官方來源</span>';
+/* 目前這份分享檔的稽核結果 */
+var wxShA={days:{},n:0,bad:0,now:[]};
+function wxShAudit(d){
+  var o={days:{},n:0,bad:0,now:[]},seen={},md=function(x){return +x.slice(5,7)+"/"+ +x.slice(8,10);},num=function(l,k){return l.map(function(h){return h[k];}).filter(function(v){return typeof v==="number";});};
+  d.daily.slice(0,10).forEach(function(x,i){
+    var hs=d.hourlyByDate[x.date]||[],m=[],bad="",sig=JSON.stringify(hs.map(function(h){return[h.temp,h.prob,h.code];}));
+    if(!hs.length)bad="來源沒有逐時資料";
+    else if(hs.length!==24)bad="逐時只有 "+hs.length+" 筆，應為 24 筆";
+    else if(hs.some(function(h,j){return h.t!==x.date+"T"+(j<10?"0":"")+j+":00";}))bad="時段沒有依 00:00–23:00 排列";
+    else if(seen[sig])bad="整天數值和 "+md(seen[sig])+" 完全相同，疑似跨日複用";
+    seen[sig]=seen[sig]||x.date;
+    if(!bad){
+      var T=num(hs,"temp"),P=num(i?hs:hs.filter(function(h){return h.t>=d.hourly[0].t;}),"prob"),hi=Math.max.apply(null,T),lo=Math.min.apply(null,T),pp=Math.max.apply(null,P),miss=hs.length*2-T.length-num(hs,"prob").length;
+      if(T.length&&typeof x.tmax==="number"&&hi!==x.tmax)m.push("最高溫：每日 "+x.tmax+"°，逐時 "+hi+"°");
+      if(T.length&&typeof x.tmin==="number"&&lo!==x.tmin)m.push("最低溫：每日 "+x.tmin+"°，逐時 "+lo+"°");
+      if(P.length&&typeof x.prob==="number"&&pp!==x.prob)m.push("降雨機率：每日 "+x.prob+"%，逐時最高 "+pp+"%");
+      if(miss)m.push("有 "+miss+" 個數值來源沒有提供，以「—」表示");
+    }
+    if(bad)o.bad++;if(bad||m.length)o.n++;
+    o.days[x.date]={bad:bad,m:m};
+  });
+  if(d.hourly.length!==24)o.now.push("未來 24 小時只有 "+d.hourly.length+" 筆");
+  if(d.hourly.some(function(h,j){return j&&Date.parse(h.t+"Z")-Date.parse(d.hourly[j-1].t+"Z")!==36e5;}))o.now.push("未來 24 小時的時段不連續");
+  if(o.now.length)o.bad++;
+  return o;
+}
+function wxShFlag(a){return a.bad?'<p class="wx-audit bad">⚠ 快照切片異常／待重匯：'+a.bad+'</p>':a.m.length?'<p class="wx-audit">△ 稽核：'+a.m.join("；")+'。</p>':"";}
+/* 逐時卡片寫明日期，跨過半夜時看得出是隔天 */
+function wxShHours(box,hs){
+  [].forEach.call(box.querySelectorAll(".wx-hr"),function(e,i){
+    var h=hs[i],c=e.firstElementChild;if(!h||!c)return;
+    var t=document.createElement("time");t.setAttribute("datetime",h.t);t.textContent=c.textContent;c.textContent="";c.appendChild(t);
+    if(i&&h.t.slice(11)==="00:00"&&hs[0].t.slice(0,10)!==h.t.slice(0,10)){t.textContent=+h.t.slice(5,7)+"/"+ +h.t.slice(8,10)+" 0時";t.className="wx-sh-next";}
+  });
+}
 var wxSh={busy:false,file:null,html:"",name:"",miss:0};
 function wxShStatic(html){
   var t=document.createElement("template");t.innerHTML=html;var r=t.content;
   r.querySelectorAll("input,label,select,.wx-topbar,.wx-ent,.wx-search,.wx-pills,.wx-ty-bar,.wx-ty-tabs,.wx-ty-grid,.wx-seg,[data-wxshare],[data-wxty],[data-wxeq=more],[data-wxeq=cat],[data-wx=toggle-fav],[data-wx=reset-day],[data-wx$=refresh]").forEach(function(e){e.remove();});
   /* 官方網站的連結留著；包住圖片的連結拆掉 */
-  r.querySelectorAll("a").forEach(function(a){if(a.querySelector("img"))a.replaceWith.apply(a,[].slice.call(a.childNodes));else if(!/^https:\/\/([\w-]+\.)*(cwa\.gov\.tw|jma\.go\.jp|usgs\.gov)\//.test(a.getAttribute("href")||""))a.remove();});
+  r.querySelectorAll("a").forEach(function(a){if(a.querySelector("img"))a.replaceWith.apply(a,[].slice.call(a.childNodes));else if(a.setAttribute("rel","noopener noreferrer"),!/^https:\/\/([\w-]+\.)*(cwa\.gov\.tw|jma\.go\.jp|weather\.go\.kr|usgs\.gov)\//.test(a.getAttribute("href")||""))a.remove();});
   r.querySelectorAll("p,span").forEach(function(p){if(/^點任一機場|點選城市可切換/.test(p.textContent)||p.tagName==="P"&&!p.textContent.trim()&&!p.children.length)p.remove();});
   r.querySelectorAll("button").forEach(function(b){var d=document.createElement("div");d.className=b.className;if(b.getAttribute("style"))d.setAttribute("style",b.getAttribute("style"));while(b.firstChild)d.appendChild(b.firstChild);b.replaceWith(d);});
   r.querySelectorAll("*").forEach(function(e){[].slice.call(e.attributes).forEach(function(a){if(/^(data-|on|id$|tabindex$|loading$|aria-pressed$)/.test(a.name)||a.name==="role"&&a.value==="button")e.removeAttribute(a.name);});});
@@ -13234,14 +13278,21 @@ function wxShRadar(){
   return '<h4 class="wx-sh-s">雷達回波</h4>'+wxTileGridHtml(L,"radar")+'<h4 class="wx-sh-s">各區天氣</h4>'+wxRegionMapHtml(c,L)+'<p class="small dim">雷達：RainViewer　底圖：© OpenStreetMap 貢獻者</p>';
 }
 function wxShWeather(){
-  var keep=[wxState.selDate,wxTy.page,wxEq.page],d=wxState.data;wxTy.page=wxEq.page=false;
+  var keep=[wxState.selDate,wxTy.page,wxEq.page],d=wxState.data,G=WX_REGION[wxState.country];wxShA=wxShAudit(d);wxTy.page=wxEq.page=false;
   try{
-    wxState.selDate="";var main=wxShStatic(weatherTabHtml()),rows=main.querySelectorAll(".wx-dayrow");
+    wxState.selDate="";var main=wxShStatic(weatherTabHtml()),rows=main.querySelectorAll(".wx-dayrow"),hb=main.querySelector(".wx-hourly");
+    if(hb){wxShHours(hb,d.hourly);if(wxShA.now.length)hb.insertAdjacentHTML("afterend",wxShFlag({bad:wxShA.now.join("；")}));}
+    main.querySelectorAll("a").forEach(function(a){if(a.closest("section").querySelector(".wx-alerts")){a.setAttribute("href",G.warn);a.textContent="↗ "+G.wl;}});
     /* 10 日預報每一天都能點開看逐時 */
     d.daily.slice(0,10).forEach(function(x,i){
-      if(!rows[i]||!i||!(d.hourlyByDate[x.date]||[]).length)return;
+      var A=wxShA.days[x.date];if(!rows[i])return;
+      if(!i){rows[i].insertAdjacentHTML("afterend",wxShFlag(A));return;}
+      if(!(d.hourlyByDate[x.date]||[]).length){rows[i].insertAdjacentHTML("afterend",wxShFlag(A));return;}
       wxState.selDate=x.date;var h=wxShStatic(weatherTabHtml()).querySelector(".wx-hourly"),e=document.createElement("details"),s=document.createElement("summary");if(!h)return;
-      rows[i].classList.remove("sel");rows[i].replaceWith(e);s.appendChild(rows[i]);e.appendChild(s);e.appendChild(h);
+      rows[i].classList.remove("sel");rows[i].replaceWith(e);s.appendChild(rows[i]);e.appendChild(s);
+      if(A.bad||A.m.length)s.insertAdjacentHTML("beforeend",wxShFlag(A));
+      if(!A.bad){wxShHours(h,d.hourlyByDate[x.date]);e.appendChild(h);}
+      else e.insertAdjacentHTML("beforeend",'<p class="wx-audit bad">這一天的逐時資料不列出，請重新匯出。</p>');
     });
     main.querySelectorAll("section").forEach(function(s){
       var h=s.querySelector("h3");if(!h)return;
@@ -13249,6 +13300,7 @@ function wxShWeather(){
       else if(/^10 日/.test(h.textContent))h.textContent="10 日預報（點日期看每小時）";
       var al=s.querySelector(".wx-alerts");if(al&&!al.children.length)al.innerHTML='<p style="margin:4px 0 0">存檔時沒有特別提醒。</p>';
     });
+    main.querySelector(".wx-shell").insertAdjacentHTML("beforeend",'<p class="small dim">天氣預報來源：Open-Meteo 模式預報 '+WX_SH_FOR+'<br>單位：氣溫與體感 °C、風速 km/h、降雨機率 %、累積雨量圖 mm。時間：'+G.zone+'（'+esc(d.tz)+'）。<br>資料核對：'+(wxShA.bad?wxShA.bad+" 處切片異常，請重新匯出":"逐時切片正常")+(wxShA.n-wxShA.bad>0?"；有標 △ 的日期，是每日與逐時預報的小落差，兩邊都照來源原樣顯示":"")+'。</p>');
     return wxShStr(main);
   }finally{wxState.selDate=keep[0];wxTy.page=keep[1];wxEq.page=keep[2];}
 }
@@ -13260,56 +13312,104 @@ function wxShTyIds(){
 }
 function wxShTyphoon(){
   var out='<div class="wx-shell wx-ty-page"><h2 class="wx-sh-h">🌀 颱風</h2>',keep=[wxTy.id,wxTy.mode,wxTy.more,wxTy.ag,wxTy.md,wxTy.near,wxTy.r7,wxTy.r10];
-  if(!wxTy.list)return out+'<p>存檔時沒有讀到颱風資料。</p></div>';
+  var G=WX_REGION[wxState.country],main=G.ag,mn0="";WX_TY_AG.forEach(function(a){if(a[0]===main)mn0=a[1];});
+  if(!wxTy.list||!wxShTyIds().length)return out+wxShNone("此快照未含颱風存檔",wxTy.list?"存檔時來源沒有任何颱風紀錄。":"存檔時沒有讀到颱風資料，請重新匯出。")+'</div>';
+  if(!wxTyActive().length)out+='<p class="wx-ty-old">存檔時沒有進行中的颱風，下面是之前的颱風。</p>';
   try{
     wxTy.near=false;wxTy.r7=wxTy.r10=true;
     var view=function(){return wxShStr(wxShStatic(wxTyViewHtml()));};
     wxShTyIds().forEach(function(id){
       wxTy.id=id;var f=wxTy.full[id],nm="";wxTy.list.forEach(function(s){if(s.tfid===id)nm=wxTyName(s).split(" ")[0];});
-      out+='<h3 class="wx-sh-n">'+esc(nm)+'</h3>';if(!f){out+='<p>這個颱風的路徑沒有讀到。</p>';return;}
+      out+='<h3 class="wx-sh-n">'+esc(nm)+'</h3>';if(!f){out+=wxShNone("此快照未含這個颱風的存檔","存檔時沒有讀到路徑，請重新匯出。");return;}
       var p=f.pts[Math.min(wxTy.idx[id]||0,f.pts.length-1)],has=WX_TY_AG.filter(function(a){return p.fc.some(function(x){return x.ag===a[0];});});
-      wxTy.mode="official";wxTy.more=true;wxTy.ag="中国台湾";out+='<h4 class="wx-sh-s">官方預報：臺灣</h4>'+wxShStr(wxShStatic(wxTyHeadHtml()))+view();
+      wxTy.mode="official";wxTy.more=true;wxTy.ag=main;out+=wxShTyCard(id,p)+'<h4 class="wx-sh-s">官方預報：'+mn0+(wxState.country==="KR"?WX_SH_FOR:"")+'</h4>'+wxShStr(wxShStatic(wxTyHeadHtml()))+view();
       wxTy.more=false;wxTy.ag="all";
       if(has.length>1)out+=wxShDet("各國預報放在一起看",'<p class="wx-ty-key">'+has.map(function(a){return '<i class="wx-ty-ln" style="background:'+a[2]+'"></i>'+a[1];}).join("　")+'</p>'+view());
-      has.forEach(function(a){if(a[0]==="中国台湾")return;wxTy.ag=a[0];out+=wxShDet(a[1]+"的預報",view());});
+      has.forEach(function(a){if(a[0]===main)return;wxTy.ag=a[0];out+=wxShDet(a[1]+"的預報",view());});
       var ms=wxTy.models&&wxTyModelsFor(f);wxTy.mode="model";
       if(!ms)out+='<p class="dim">'+(wxTy.models?"這個颱風沒有電腦模擬資料。":"電腦模擬資料沒有讀到。")+'</p>';
       else{var hv=WX_TY_MD.filter(function(m){return ms[m[0]];}),mn=hv.filter(function(m){return ms[m[0]].members.length>1;});if(mn.length)hv=mn;hv.forEach(function(m){wxTy.md=m[0];out+=wxShDet("電腦模擬："+m[1],view());});}
     });
-    return out+'</div>';
+    if(wxState.country!=="TW")out=out.replace(/停班停課和警報，請看氣象署和縣市政府公告。/g,"警報與避難資訊，請看"+G.gov+"公告。");
+    return out+'<p style="margin:12px 0 0"><a class="wx-link" href="'+G.warn+'" target="_blank" rel="noopener noreferrer">↗ '+G.wl+'</a></p></div>';
   }finally{wxTy.id=keep[0];wxTy.mode=keep[1];wxTy.more=keep[2];wxTy.ag=keep[3];wxTy.md=keep[4];wxTy.near=keep[5];wxTy.r7=keep[6];wxTy.r10=keep[7];}
+}
+function wxShNone(t,x){return '<div class="wx-sh-none" role="status"><b>'+t+'</b><span>'+x+'</span></div>';}
+function wxShDl(a){return '<dl class="wx-sh-dl">'+a.map(function(x){return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+'</dd></div>';}).join("")+'</dl>';}
+/* 颱風固定欄位：來源沒有的就寫沒提供，不推測 */
+function wxShTyCard(id,p){
+  var z={},no="來源未提供",L=wxState.loc,cw=wxTyCwaFor(id),cf=null;wxTy.list.forEach(function(s){if(s.tfid===id)z=s;});
+  if(cw)cw.fix.forEach(function(x){if(Math.abs(x.t-p.t)<=108e5&&(!cf||Math.abs(x.t-p.t)<Math.abs(cf.t-p.t)))cf=x;});
+  var rr=function(s){var a=String(s||"").split("|").map(Number).filter(function(v){return v>0;});if(!a.length)return no;var lo=Math.min.apply(null,a),hi=Math.max.apply(null,a);return(lo===hi?hi:lo+"–"+hi)+" 公里";},q=cf||p;
+  return wxShDl([["編號／名稱",esc(id)+"／"+esc(wxTyName(z))],["強度",p.v?wxTyLv(p.v)[0]:no],["暴風半徑","7級風 "+rr(q.r7)+"；10級風 "+rr(q.r10)+"（"+(cf?"中央氣象署":"中國氣象單位估計")+"）"],["中心氣壓",p.hpa?p.hpa+" hPa":no],["近中心最大風速",p.v?p.v+" 公尺/秒":no],["定位時間",wxEqY(p.t)+wxTyFmt(p.t)],["影響區域",no+"（這時離"+esc(L.name)+"約 "+Math.round(wxTyKm(p.la,p.lo,L.lat,L.lon)/10)*10+" 公里）"],["來源","路徑：浙江省水利廳彙整"+(cf?"；暴風圈：中央氣象署":"")]]);
 }
 var WX_SH_EQ=[["TW","臺灣"],["JP","日本"],["KR","韓國"],["ALL","全球"]];
 function wxShSel(k){var a=wxEq.d[k]||[],q=a[0];a.forEach(function(x){if(x.id===wxEq.sel[k])q=x;});return q;}
 function wxShQuake(){
-  var keep=[wxEq.src,wxEq.more],first=wxEq.page?wxEq.src:"TW",out='<div class="wx-shell wx-ty-page"><h2 class="wx-sh-h">🌏 地震</h2>',ts=wxEq.tsu;
+  var keep=[wxEq.src,wxEq.more],first=wxEq.page?wxEq.src:wxState.country,SRC={TW:"中央氣象署",JP:"日本氣象廳",KR:"美國地質調查所 USGS",ALL:"美國地質調查所 USGS"},out='<div class="wx-shell wx-ty-page"><h2 class="wx-sh-h">🌏 地震</h2>',ts=wxEq.tsu;
   if(ts&&Date.now()-ts.t<1728e5)out+='<div class="wx-alert'+(/綠/.test(ts.c)?" ok":/紅/.test(ts.c)?"":" warn")+'" style="margin-top:10px;display:block">🌊 '+esc(ts.y)+'・'+wxTyFmt(ts.t)+'<br>'+esc(ts.x)+'</div>';
   try{
     WX_SH_EQ.slice().sort(function(a,b){return(b[0]===first)-(a[0]===first);}).forEach(function(z){
       var k=z[0],a=wxEq.d[k],q=wxShSel(k),iv=k==="TW"||k==="JP",h="";wxEq.src=k;
-      if(!q)h='<p>'+(a?"最近沒有地震紀錄。":"存檔時沒有讀到資料。")+'</p>';
+      if(!q)h=wxShNone("此快照未含地震存檔",a?"存檔時來源沒有地震紀錄。":"存檔時沒有讀到資料，請重新匯出。");
       else{
         wxEq.more=true;var r=wxShStatic(wxEqDetailHtml(q));wxEq.more=false;
         /* 氣象署報告圖不准網頁存檔：等震度圖改用開放資料的同一張，報告圖留官方連結（內容和上面的地圖、測站表相同） */
         r.querySelectorAll(".wx-eq-img").forEach(function(i){var t=i.previousElementSibling;if(i.getAttribute("src")===q.shake&&wxEq.town&&Math.abs(wxEq.town.t-q.t)<9e4)i.setAttribute("src",WX_CWA+"Earthquake/E-A0015-003.png?t="+Math.floor(Date.now()/3e5));else{if(t&&/^H3$/.test(t.tagName))t.remove();i.remove();}});
         h=wxShStr(r);
         h+='<h3 class="wx-eq-h">'+(k==="KR"?"近 10 年的地震":"最近的地震")+(k==="TW"?"（點開看各地震度）":"")+'</h3>'+a.map(function(x){
-          var row='<div class="wx-eq-li">'+(iv?wxEqChip(x.max):'<strong>'+x.mag.toFixed(1)+'</strong>')+'<span><b>'+esc(x.name)+'</b><small>'+wxEqY(x.t)+wxTyFmt(x.t)+'・深 '+Math.round(x.dep)+' 公里</small></span>'+(iv?'<strong>'+x.mag.toFixed(1)+'</strong>':'<span></span>')+'</div>';
+          var row='<div class="wx-eq-li">'+(iv?wxEqChip(x.max):'<strong>'+x.mag.toFixed(1)+'</strong>')+'<span><b>'+esc(x.name)+'</b><small>'+wxEqY(x.t)+wxTyFmt(x.t)+'・規模 '+x.mag.toFixed(1)+'・深 '+Math.round(x.dep)+' 公里<br>'+(x.max>=0?'最大震度 '+wxEqIv(x.max)[1]:'最大震度：來源未提供'+(x.felt?'（'+x.felt+' 人回報有感）':''))+'・'+SRC[k]+'</small></span><span></span></div>';
           return k==="TW"&&x!==q?'<details><summary>'+row+'</summary>'+wxShStr(wxShStatic(wxEqDetailHtml(x)))+'</details>':row;
-        }).join("")+(iv?'<p class="small dim">左邊是最大震度，右邊是規模。</p>':'');
+        }).join("")+'<p class="small dim">左邊色塊是'+(iv?"最大震度":"規模")+'。</p>';
         if(k==="TW"&&wxEq.cat)h+=wxEqCatHtml();
       }
-      out+=wxShDet(z[1]+"地震",h+'<p class="small dim">資料來源：'+({TW:"中央氣象署",JP:"日本氣象廳"}[k]||"美國地質調查所 USGS")+'</p>',k===first);
+      out+=wxShDet(z[1]+"地震",h+'<p class="small dim">資料來源：'+SRC[k]+(k==="KR"?" "+WX_SH_FOR+'<br><a class="wx-link" href="'+WX_REGION.KR.quake+'" target="_blank" rel="noopener noreferrer">↗ 韓國氣象廳地震</a>':"")+'</p>',k===first);
     });
-    return out+'<p class="small dim">時間都是臺灣時間。這裡是震後報告，不是地震警報。</p></div>';
+    return out+'<p class="small dim">時間都是'+WX_REGION[wxState.country].zone+'。這裡是震後報告，不是地震警報。</p></div>';
   }finally{wxEq.src=keep[0];wxEq.more=keep[1];}
 }
+/* 重複的內聯樣式收成有名字的 class；數值會變的（位置、顏色條）才留在原處 */
+var WX_SH_CLS={"font-size:20px;margin:3px 0":"hr-icon","font-weight:800":"num","font-size:12px;color:#7dd3fc;font-weight:700":"hr-rain","text-align:center;font-size:20px;line-height:1":"day-icon","text-align:center;font-size:13px;color:#7dd3fc;font-weight:700;white-space:nowrap":"day-rain","text-align:center;font-size:13px;color:#e0f2fe;font-weight:700;white-space:nowrap":"day-snow","text-align:right;font-weight:800":"day-temp","font-weight:600;margin-right:8px":"day-low","margin:6px 0 0":"note","margin:8px 0 0":"note-8","margin:10px 0 0":"note-10","margin:12px 0 0":"note-12","margin:10px 0 0;font-size:13px":"fine","margin:10px 0 0;font-size:13px;line-height:1.7":"fine-long","margin:10px 0 0;font-size:14px":"felt","color:#17171c":"on-chip","padding-right:10px":"more"};
+function wxShTidy(h){
+  var used={},n=0,css="",cnt={},re=/<([a-z][\w-]*)([^>]*?) style="([^"]*)"([^>]*)>/g,m;
+  while((m=re.exec(h)))cnt[m[3]]=(cnt[m[3]]||0)+1;
+  h=h.replace(re,function(all,tag,a,st,b){
+    if(cnt[st]<3||/(^|;)(left|top|height):/.test(st))return all;
+    if(!used[st]){var iv=null;WX_EQ_IV.forEach(function(z){if(st.indexOf("background:"+z[2])===0)iv=z;});used[st]="sh-"+(WX_SH_CLS[st]||(iv?"level-"+wxEqIvKey(iv)+(st.indexOf("color")>0?"-box":""):"style-"+(++n)));css+="main ."+used[st]+"."+used[st]+"."+used[st]+"{"+st+"}";}
+    var c=used[st],r=a+b;return "<"+tag+(/ class="/.test(r)?r.replace(/ class="([^"]*)"/,' class="$1 '+c+'"'):r+' class="'+c+'"')+">";
+  });
+  return[h,css];
+}
+function wxEqIvKey(z){return String(z[0]).replace(".","-");}
 function wxShBuild(){
-  var L=wxState.loc,at=wxEqSay(Date.now()),p=[["w","天氣",wxShWeather()],["t","颱風",wxShTyphoon()],["e","地震",wxShQuake()]];
+  var L=wxState.loc,c=wxState.country,G=WX_REGION[c],off=wxOff,tw,tt,te,at,now=Date.now();wxOff=G.off;
+  try{at=wxEqSay(now);tw=wxShWeather();tt=wxShTyphoon();te=wxShQuake();}finally{wxOff=off;}
+  var on=wxTyActive().length,ids=wxTy.list?wxShTyIds():[],tn=ids.filter(function(id){return wxTy.full[id];}).length,en=0;WX_SH_EQ.forEach(function(k){en+=(wxEq.d[k[0]]||[]).length;});
+  var p=[["w","天氣",tw,wxShA.bad?"切片異常":"已收錄",!wxShA.bad],["t","颱風",tt,!tn?"未含存檔":on?"進行中 "+on+" 個":"目前沒有",!!tn],["e","地震",te,en?en+" 筆":"未含存檔",!!en]];
   if(wxTy.page)p=[p[1],p[0],p[2]];else if(wxEq.page)p=[p[2],p[0],p[1]];
-  var body=p.map(function(x){return '<div id="'+x[0]+'">'+x[2]+'</div>';}).join("").split('<path d="'+WX_TY_COAST+'"').join('<use href="#c"').replace(/<use href="#c"([^>]*?)(\/>|><\/path>)/g,'<use href="#c"$1></use>');
-  return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>'+esc(L.name)+'天氣 '+esc(at)+'</title><style>:root{--dim:rgba(244,246,251,.65);color-scheme:dark}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#0c0d1f;color:#f4f6fb;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.5}main{max-width:720px;margin:0 auto;padding:10px 8px 28px}.dim{color:var(--dim)}.small{font-size:14px}\n'+wxShCss()+
-    '.wx-sh-top{padding:6px 6px 2px}.wx-sh-top h1{margin:0;font-size:22px}.wx-sh-top p{margin:4px 0 0;font-size:14px;color:#fde68a}.wx-sh-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.wx-sh-nav a{display:block;padding:11px 4px;border-radius:12px;background:#26262d;color:#fff;text-align:center;text-decoration:none;font-weight:800}main>div{margin-top:12px}.wx-sh-h{margin:4px 0 0;font-size:20px;color:#fff}.wx-sh-n{margin:14px 0 0;font-size:19px;color:#fde68a}.wx-sh-s{margin:14px 0 4px;font-size:15px;color:#fff}summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}.wx-sh-d{margin-top:10px;border:1px solid #3a3a44;border-radius:14px;padding:0 12px}.wx-sh-d>summary{padding:13px 0;font-weight:800}.wx-sh-d>summary::after{content:"＋";float:right}.wx-sh-d[open]>summary::after{content:"－"}.wx-sh-d[open]{padding-bottom:14px}details .wx-hourly{margin-top:8px}.wx-eq-li,.wx-ap-row,.wx-reg-pin{cursor:default}summary .wx-eq-li,summary .wx-dayrow{cursor:pointer}.wx-reg-inset div+div{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700}table{max-width:100%}@media(max-width:480px){.wx-metric{gap:5px;padding:10px 6px}.wx-mic{width:26px;height:26px;font-size:14px}.wx-metric .v{font-size:14px}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="c" vector-effect="non-scaling-stroke" d="'+WX_TY_COAST+'"/></defs></svg><main><header class="wx-sh-top"><h1>'+esc(L.fullName||L.name)+'天氣</h1><p>'+esc(at)+'存下的畫面，不會自動更新</p></header><nav class="wx-sh-nav">'+p.map(function(x){return '<a href="#'+x[0]+'">'+x[1]+'</a>';}).join("")+'</nav>'+body+'<p class="small dim" style="padding:0 6px">不用網路就能看，只有「↗」連結需要網路。颱風、地震與停班停課，請以中央氣象署和縣市政府最新公告為準。</p></main></body></html>';
+  var body=p.map(function(x){return '<div id="'+x[0]+'">'+x[2]+'<i id="'+x[0]+'-end"></i></div>';}).join("").split('<path d="'+WX_TY_COAST+'"').join('<use href="#c"').replace(/<use href="#c"([^>]*?)(\/>|><\/path>)/g,'<use href="#c"$1></use>').replace(/ rel="noopener"/g,' rel="noopener noreferrer"');
+  /* 大圖壞掉時換成說明；底圖小磚壞掉就藏起來 */
+  body=body.replace(/<img\b([^>]*)>/g,function(a,x){return /alt=""/.test(x)?'<img'+x+' onerror="this.style.visibility=\'hidden\'">':'<span class="wx-sh-img"><img'+x+' onerror="this.parentNode.classList.add(\'bad\')"><span class="wx-sh-none"><b>圖片資料不完整</b><span>請重新匯出快照。</span></span></span>';});
+  var td=wxShTidy(body);body=td[0];
+  var iso=new Date(now+G.off).toISOString().slice(0,19)+(c==="TW"?"+08:00":"+09:00");
+  var meta={schema:"wx-snapshot/1",region_code:c,location_name:L.fullName||L.name,coords:{lat:+L.lat,lon:+L.lon},timezone:G.tz,captured_at_local:iso,source_provider:"Open-Meteo",
+    sources:{forecast:{name:"Open-Meteo",local_official:false},airports:{name:"Open-Meteo",local_official:false},radar:c==="TW"?{name:"中央氣象署",local_official:true}:{name:"RainViewer",local_official:false},typhoon:{name:"浙江省水利廳彙整；暴風圈：中央氣象署（有對應時間時）",main_forecast:c==="TW"?"中央氣象署":"日本氣象廳",local_official:c!=="KR"},earthquake:c==="TW"?{name:"中央氣象署",local_official:true}:c==="JP"?{name:"日本氣象廳",local_official:true}:{name:"USGS",local_official:false}},
+    official_warning_url:G.warn,units:{temperature:"°C",apparent_temperature:"°C",wind_speed:"km/h",precipitation_probability:"%",rainfall_map:c==="TW"?"mm":null,typhoon_wind:"m/s",pressure:"hPa",depth:"km"},
+    counts:{hourly:wxState.data.hourly.length,daily:Math.min(10,wxState.data.daily.length),typhoons:tn,active_typhoons:wxTy.list?on:null,earthquakes:en},
+    audit:{slice_errors:wxShA.bad,days_flagged:Object.keys(wxShA.days).filter(function(k){return wxShA.days[k].bad||wxShA.days[k].m.length;}).map(function(k){return{date:k,error:wxShA.days[k].bad||null,notes:wxShA.days[k].m};})},completeness:"@@DONE@@",missing:"@@MISS@@"};
+  var coast=/href="#c"/.test(body)?'<svg width="0" height="0" class="wx-sh-defs" aria-hidden="true"><defs><path id="c" vector-effect="non-scaling-stroke" d="'+WX_TY_COAST+'"/></defs></svg>':"";
+  var css=':root{--dim:rgba(244,246,251,.65);color-scheme:dark}*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}html,body{overflow-x:hidden;overflow-x:clip}body{margin:0;background:#0c0d1f;color:#f4f6fb;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.5}main{max-width:720px;margin:0 auto;padding:10px 8px 28px}.dim{color:var(--dim)}.small{font-size:14px}\n'+wxShCss()+
+    '.wx-sh-defs{position:absolute}.wx-sh-top{padding:6px 6px 2px}.wx-sh-top h1{margin:0;font-size:22px}.wx-sh-top p{margin:4px 0 0;font-size:14px;color:#fde68a}.wx-sh-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.wx-sh-nav a{display:block;padding:9px 4px;border-radius:12px;background:#26262d;color:#fff;text-align:center;text-decoration:none;font-weight:800}.wx-sh-nav small{display:block;font-size:12px;font-weight:700;color:#86efac}.wx-sh-nav small.no{color:#fca5a5}main>div{margin-top:12px}.wx-sh-h{margin:4px 0 0;font-size:20px;color:#fff}.wx-sh-n{margin:14px 0 0;font-size:19px;color:#fde68a}.wx-sh-s{margin:14px 0 4px;font-size:15px;color:#fff}'+
+    '.wx-sh-for{display:inline-block;margin-left:6px;padding:0 7px;border:1px solid #6b7280;border-radius:999px;font-size:12px;font-weight:600;color:#d1d5db}.wx-sh-none{display:block;margin:10px 0;padding:14px;border:1px dashed #8b8d9b;border-radius:12px;background:#24252f;color:#f4f6fb;text-align:left}.wx-sh-none b,.wx-sh-none span{display:block}.wx-sh-none span{font-size:14px;color:#d1d5db}.wx-sh-none.wx-sh-cut,.wx-sh-cut .miss{display:none}.wx-sh-img{display:block}.wx-sh-img>.wx-sh-none{display:none}.wx-sh-img.bad>img{display:none}.wx-sh-img.bad>.wx-sh-none,.wx-sh-img>.lost+.wx-sh-none{display:block}.wx-audit{margin:3px 0 0;padding:0 8px;font-size:12px;line-height:1.5;color:#fde68a}.wx-audit.bad{color:#fca5a5;font-weight:700}.wx-sh-next{color:#fde68a;font-weight:800}.wx-sh-dl{margin:10px 0 0;border-radius:12px;background:#24252f;padding:4px 12px}.wx-sh-dl>div{display:flex;gap:12px;padding:7px 0;border-top:1px solid #3a3a44;font-size:14px}.wx-sh-dl>div:first-child{border-top:0}.wx-sh-dl dt{flex:0 0 7em;color:#c9ccd6}.wx-sh-dl dd{margin:0;min-width:0;font-weight:700;overflow-wrap:anywhere}'+
+    'summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}summary:focus-visible,a:focus-visible{outline:3px solid #7dd3fc;outline-offset:2px}.wx-sh-d{margin-top:10px;border:1px solid #3a3a44;border-radius:14px;padding:0 12px}.wx-sh-d>summary{padding:13px 0;font-weight:800}.wx-sh-d>summary::after{content:"＋";float:right}.wx-sh-d[open]>summary::after{content:"－"}.wx-sh-d[open]{padding-bottom:14px}details .wx-hourly{margin-top:8px}.wx-dayrow,.wx-eq-li,.wx-ap-row,.wx-reg-pin,.wx-hr{cursor:default}summary .wx-eq-li,summary .wx-dayrow{cursor:pointer}summary .wx-eq-li>:last-child::after{content:"＋"}details[open]>summary .wx-eq-li>:last-child::after{content:"－"}.wx-reg-inset div+div{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700}.wx-ty-tb{max-width:100%}@media(max-width:480px){.wx-metric{gap:5px;padding:10px 6px}.wx-mic{width:26px;height:26px;font-size:14px}.wx-metric .v{font-size:14px}}'+td[1]+
+    /* 檔案傳壞、尾端不見時，結尾記號也會不見，自動改顯示「不完整」 */
+    '@supports selector(:has(a)){body:not(:has(#wx-end)) .wx-sh-cut{display:block}'+p.map(function(x){return 'body:not(:has(#'+x[0]+'-end)) .wx-sh-cut .miss-'+x[0]+'{display:block}body:not(:has(#'+x[0]+'-end)) .wx-sh-nav a[href="#'+x[0]+'"] small{font-size:0}body:not(:has(#'+x[0]+'-end)) .wx-sh-nav a[href="#'+x[0]+'"] small::after{content:"資料不完整";font-size:12px;color:#fca5a5}';}).join("")+'}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}';
+  return '<!doctype html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>'+esc(L.name)+'天氣 '+esc(at)+'</title>\n<script id="wx-snapshot-meta" type="application/json">'+JSON.stringify(meta).replace(/</g,"\\u003c")+'</scr'+'ipt>\n<style>'+css+'</style>\n</head>\n<body>\n'+coast+'<main>\n<header class="wx-sh-top"><h1>'+esc(L.fullName||L.name)+'天氣</h1><p>'+esc(at)+'（'+G.zone+'）存下的畫面，不會自動更新</p></header>\n<div class="wx-sh-none wx-sh-cut" role="alert"><b>這份快照被截斷了</b><span>檔案尾端不見，沒顯示的部分不代表沒有事件，請重新匯出。</span>'+p.map(function(x){return '<span class="miss miss-'+x[0]+'">'+(x[0]==="w"?"天氣資料不完整。":"此快照未含完整的"+x[1]+"存檔。")+'</span>';}).join("")+'</div>\n@@LACK@@<nav class="wx-sh-nav" aria-label="快速前往">'+p.map(function(x){return '<a href="#'+x[0]+'">'+x[1]+'<small'+(x[4]?"":' class="no"')+'>'+x[3]+'</small></a>';}).join("")+'</nav>\n'+body+'\n<p class="small dim">不用網路就能看，只有「↗」連結需要網路。颱風、地震與警報，請以'+G.gov+'最新公告為準。</p>\n</main>\n<script>document.querySelectorAll("summary").forEach(function(s){var d=s.parentNode,f=function(){s.setAttribute("aria-expanded",d.open)};f();d.addEventListener("toggle",f)});document.querySelectorAll(".wx-sh-img>img").forEach(function(i){if(i.complete&&!i.naturalWidth)i.parentNode.classList.add("bad")})</scr'+'ipt>\n<i id="wx-end"></i>\n</body>\n</html>\n';
+}
+/* 圖片存完才知道缺了什麼，最後才填完整度 */
+function wxShSeal(h){
+  var l=wxShLack();
+  return h.replace('"@@DONE@@"',l.length||wxShA.bad?'"partial"':'"complete"').replace('"@@MISS@@"',function(){return JSON.stringify(l);}).replace("@@LACK@@",function(){return l.length?wxShNone("這份快照不完整","存檔時沒有讀到："+esc(l.join("、"))+"。")+"\n":"";});
 }
 /* 還缺什麼就去讀；回傳還沒讀完的數量 */
 function wxShNeed(first){
@@ -13336,7 +13436,7 @@ function wxShImg(u){
 function wxShInline(h){
   var re=/<img\b[^>]*?\bsrc="(https:[^"]+)"[^>]*>/g,m,us=[];while((m=re.exec(h)))if(us.indexOf(m[1])<0)us.push(m[1]);
   return Promise.all(us.map(function(u){return wxShImg(u.replace(/&amp;/g,"&"));})).then(function(a){
-    wxSh.miss=0;return h.replace(re,function(tag,u){var d=a[us.indexOf(u)];if(d)return tag.replace(u,function(){return d;});wxSh.miss++;return /alt=""/.test(tag)?"<span></span>":'<p class="dim" style="padding:14px;color:#555">這張圖沒有存到</p>';});
+    wxSh.miss=0;return h.replace(re,function(tag,u){var d=a[us.indexOf(u)];if(d)return tag.replace(u,function(){return d;});wxSh.miss++;return /alt=""/.test(tag)?"<span></span>":'<span class="lost"></span>';});
   });
 }
 /* 沒讀到的部分要老實說，不能讓人以為全都有 */
@@ -13363,8 +13463,8 @@ function wxShare(){
   wxShWait(20000).then(function(){
     if(!wxState.data)throw new Error("wx");
     return wxShInline(wxShBuild());
-  }).then(function(h){
-    var d=new Date(Date.now()+288e5).toISOString();
+  }).then(function(h){h=wxShSeal(h);
+    var d=new Date(Date.now()+WX_REGION[wxState.country].off).toISOString();
     wxSh.html=h;wxSh.name="天氣_"+wxState.loc.name.replace(/[\\/:*?"<>|\s]/g,"")+"_"+d.slice(5,7)+d.slice(8,10)+"_"+d.slice(11,13)+d.slice(14,16)+".html";wxSh.file=null;
     try{var f=new File([h],wxSh.name,{type:"text/html"});if(navigator.canShare&&navigator.canShare({files:[f]}))wxSh.file=f;}catch(e){}
     wxSh.busy=false;var lk=wxShLack();
@@ -13418,7 +13518,7 @@ function weatherTabHtml(){
   }else{html+='</div></div>';}
   if(d){
     var alerts=wxSevereAlerts(d);
-    html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 天氣提醒</h3>'+(wxState.country==="TW"?'<a class="wx-link" href="https://www.cwa.gov.tw/V8/C/P/Warning/FIFOWS.html" target="_blank" rel="noopener">↗ 氣象署警特報</a>':'')+'</div><div class="wx-alerts">'+
+    html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 天氣提醒</h3>'+'<a class="wx-link" href="'+WX_REGION[wxState.country].warn+'" target="_blank" rel="noopener noreferrer">↗ '+WX_REGION[wxState.country].wl+'</a>'+'</div><div class="wx-alerts">'+
       (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'')+'</div></section>';
     var selDate=wxState.selDate||"";
     var hrTitle=selDate?(wxFmtDay(selDate)+"・逐時預報 (00:00–23:00)"):"未來 24 小時逐時預報";
