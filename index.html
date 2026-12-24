@@ -806,7 +806,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v91</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v92</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -12924,12 +12924,13 @@ function wxTileGridHtml(loc,mode){
     '<div class="wx-pin" style="left:'+px+'%;top:'+py+'%"></div><div class="wx-tilecap">'+esc(loc.name)+"・"+tLbl+'</div></div>';
 }
 var wxSearchTimer=null;
+var WX_FOG_SVG='<svg class="wx-fog-ic" viewBox="0 0 24 24" width="1em" height="1em" fill="none" role="img" aria-label="起霧" style="width:1em;height:1em;vertical-align:-0.15em;display:inline-block"><path d="M7.5 14.5h9.2a3.3 3.3 0 0 0 .4-6.58A5 5 0 0 0 7.4 6.6a3.8 3.8 0 0 0 .1 7.9Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="round"/><line x1="4.5" y1="17.5" x2="19.5" y2="17.5" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><line x1="6.5" y1="20.7" x2="17.5" y2="20.7" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/></svg>';
 function wxWmo(code,isDay){
   if(code===0)return{t:isDay?"晴朗":"晴夜",e:isDay?"☀️":"🌙"};
   if(code===1)return{t:"大致晴朗",e:isDay?"🌤️":"🌙"};
   if(code===2)return{t:"多雲時晴",e:isDay?"⛅":"☁️"};
   if(code===3)return{t:"陰天",e:"☁️"};
-  if(code===45||code===48)return{t:"起霧",e:"🌫️"};
+  if(code===45||code===48)return{t:"起霧",e:WX_FOG_SVG};
   if(code>=51&&code<=57)return{t:"毛毛雨",e:"🌦️"};
   if(code>=61&&code<=67)return{t:code===65?"大雨":"下雨",e:"🌧️"};
   if(code>=71&&code<=77)return{t:"降雪",e:"❄️"};
