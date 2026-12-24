@@ -803,7 +803,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v89</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v90</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10422,12 +10422,10 @@ function isAndroidDevice(){
 }
 var GCAL_IMPORT_URL="https://calendar.google.com/calendar/u/0/r/settings/export";
 function icsGuideHtml(){
-  var g=state.icsGuide;if(!g)return "";
+  var g=state.icsGuide;if(!g||!g.open)return "";
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="匯入 Google 日曆"><div class="favsheet">'+
-    '<h2>📅 已下載 '+g.count+' 筆</h2>'+
-    '<p style="margin:8px 0;font-size:18px">手機問要不要開啟日曆時，選 Google 日曆，再按「全部新增」就完成了。</p>'+
+    '<h2>📅 日曆打不開時，這樣匯入</h2>'+
     (g.skipped.length?'<p style="margin:8px 0;font-size:17px;color:var(--accent);overflow-wrap:anywhere">⚠ 有 '+g.skipped.length+' 筆日期不存在，沒有匯出，請修改記事：'+esc(g.skipped.join("、"))+'</p>':'')+
-    '<details style="margin-top:12px"><summary style="cursor:pointer;font-size:17px;font-weight:700">日曆沒打開，或跳出「無法啟動活動」</summary>'+
     '<ol style="margin:8px 0;padding-left:26px;font-size:18px;line-height:1.7">'+
     '<li>按下面的「複製網址」</li>'+
     '<li>打開 Chrome，按右上角「⋮」，勾選「電腦版網站」</li>'+
@@ -10435,10 +10433,16 @@ function icsGuideHtml(){
     '<li>按「選取電腦中的檔案」，選「下載」裡的<br><b style="overflow-wrap:anywhere">'+esc(g.filename)+'</b></li>'+
     '<li>按「匯入」，全部一次加入</li></ol>'+
     '<div class="btns" style="margin:0 0 10px"><button type="button" class="ghost" data-action="ics-guide-copy">複製網址</button></div>'+
-    '<input type="text" id="gcalImportUrl" readonly value="'+esc(GCAL_IMPORT_URL)+'" aria-label="Google 日曆匯入網址" style="font-size:15px"></details>'+
+    '<input type="text" id="gcalImportUrl" readonly value="'+esc(GCAL_IMPORT_URL)+'" aria-label="Google 日曆匯入網址" style="font-size:15px">'+
     '<div class="btns"><button type="button" class="primary" data-action="ics-guide-close">關閉</button></div></div></div>';
 }
+/* Android 檔名每次都不同且只用英數：同名檔會被手機改成「(1)」，日曆可能打不開 */
+function androidIcsName(){
+  var d=new Date(),z=function(n){return ("0"+n).slice(-2);};
+  return "wanwan-"+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+"-"+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())+".ics";
+}
 function downloadIcsEvents(events,filename,noticeMsg){
+  if(isAndroidDevice())filename=androidIcsName();
   var stamp=new Date().toISOString().replace(/[-:]/g,"").replace(/\.\d{3}Z$/,"Z");
   var lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//wanwan-notes//pppchin22//ZH-HANT","CALSCALE:GREGORIAN"];
   /* 不存在的日期（例如 2/30）只要有一筆，整個檔案就可能打不開，先濾掉 */
@@ -10481,7 +10485,7 @@ function downloadIcsEvents(events,filename,noticeMsg){
     render();
   }
   function fallbackDownload(){
-    if(isAndroidDevice()){state.noteDetail=null;state.icsGuide={filename:filename,count:events.length,skipped:skipped};noticeMsg="已下載 "+filename+"（共 "+events.length+" 筆）。";}
+    if(isAndroidDevice()){state.noteDetail=null;noticeMsg="已下載 "+events.length+" 筆。請按手機跳出的「開啟」，選 Google 日曆，再按「全部新增」。"+(skipped.length?"（有 "+skipped.length+" 筆日期不存在，沒有匯出："+skipped.join("、")+"）":"");state.icsGuide={filename:filename,count:events.length,skipped:skipped,open:false,msg:noticeMsg};}
     saveFile();
   }
   var isMobile=false;
@@ -13953,7 +13957,7 @@ function render(){
   document.getElementById("app").dataset.tab=state.tab;
   document.getElementById("app").innerHTML=
     saveFailHtml()+
-    (state.notice&&!Object.keys(SAVE_FAIL).length?'<p class="notice" role="status">'+esc(state.notice)+(state.todoUndo&&state.todoUndo.msg===state.notice?' <button type="button" class="undobtn" data-action="todo-undo">復原</button>':'')+'</p>':'')+(state.tab==="weather"?"":voiceQuickBarHtml())+body+
+    (state.notice&&!Object.keys(SAVE_FAIL).length?'<p class="notice" role="status">'+esc(state.notice)+(state.todoUndo&&state.todoUndo.msg===state.notice?' <button type="button" class="undobtn" data-action="todo-undo">復原</button>':'')+(state.icsGuide&&state.icsGuide.msg===state.notice?' <button type="button" class="undobtn" data-action="ics-guide-open">打不開？</button>':'')+'</p>':'')+(state.tab==="weather"?"":voiceQuickBarHtml())+body+
     termSheetHtml()+favSheetHtml()+voiceQuickSheetHtml()+noteDetailSheetHtml()+icsGuideHtml()+photoViewerHtml()+schedSheetHtml()+unavailSheetHtml()+onlyWorkSheetHtml()+schedDaySheetHtml()+companyOffSheetHtml()+timePickHtml()+exportPreviewHtml()+
     '<footer><button type="button" class="notecapsule" data-action="toggle-source" aria-expanded="'+(!!state.sourceOpen)+'" aria-label="'+(state.sourceOpen?"收合資料來源":"展開資料來源")+'">ⓘ 資料來源</button>'+
     (state.sourceOpen?noteSheetHtml("toggle-source","資料來源",'<p style="margin:8px 0 0">國定假日與補假依《紀念日及節日實施條例》及行政院人事行政總處辦公日曆表標示；國中小寒暑假依教育部原則推算，正式日期以官方公告為準。本工具免登入，所有排班與記事資料僅儲存在這台裝置。</p>'):"")+
@@ -14050,7 +14054,8 @@ document.addEventListener("click",function(e){
   if(a==="notes-feed-mode"){state.notesFeedMode=val==="notes"?"notes":"all";try{localStorage.setItem("wanwan-notes-feed-mode",state.notesFeedMode);}catch(e2){}render();return;}
   if(a==="toggle-notes-feed"){state.notesFeedOpen=!state.notesFeedOpen;render();return;}
   if(a==="note-detail-close"){state.noteDetail=null;render();return;}
-  if(a==="ics-guide-close"){state.icsGuide=null;render();return;}
+  if(a==="ics-guide-open"){if(state.icsGuide)state.icsGuide.open=true;render();return;}
+  if(a==="ics-guide-close"){if(state.icsGuide)state.icsGuide.open=false;render();return;}
   if(a==="ics-guide-copy"){
     var gu=document.getElementById("gcalImportUrl"),gok=function(){btn.textContent="✓ 已複製";};
     var gold=function(){if(gu){gu.focus();gu.select();}var c=false;try{c=document.execCommand("copy");}catch(ex){}if(c)gok();else btn.textContent="請長按上面網址複製";};
@@ -14752,7 +14757,7 @@ document.addEventListener("keydown",function(e){
     var b2=document.querySelector('[data-action="sched-fav-save"]');if(b2)b2.click();
   }
   if(e.key==="Escape"&&state.viewPhotoId){state.viewPhotoId="";render();return;}
-  if(e.key==="Escape"&&state.icsGuide){state.icsGuide=null;render();return;}
+  if(e.key==="Escape"&&state.icsGuide&&state.icsGuide.open){state.icsGuide.open=false;render();return;}
   if(e.key==="Escape"&&state.noteDetail){state.noteDetail=null;render();return;}
   if(e.key==="Escape"&&state.voiceQuick){if(!okToLeave())return;stopVoiceInput();state.voiceQuick=null;render();}
   if(e.key==="Escape"&&state.pendingFav){if(!okToLeave())return;state.pendingFav=null;render();}
