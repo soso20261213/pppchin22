@@ -201,11 +201,11 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-head h2{margin:0;font-size:20px}
 .cal-head button{font-size:17px;padding:6px 12px}
-.weekrow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:14px;color:var(--dim)}
+.weekrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:14px;color:var(--dim)}
 .weekrow div{padding:4px 0}
 .weekrow .we{font-weight:700;color:var(--accent)}
-.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.day{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:68px;border-radius:8px;padding:4px 1px;color:var(--text)}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;min-height:68px;border-radius:8px;padding:4px 1px;color:var(--text)}
 .day .num{font-size:18px;line-height:1.25;font-weight:500}
 .day.we .num,.day.holiday .num{font-weight:700;color:var(--accent)}
 .day.holiday{background:var(--hol-bg)}
@@ -217,7 +217,7 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .day .hol{font-size:11px;font-weight:700;line-height:1.25;color:var(--accent);white-space:nowrap}
 .day.sel .hol{color:var(--on-accent)}
 .day .mark{font-size:10px;line-height:1.3;max-width:100%}
-.day .calnote{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-size:10px;font-weight:700;line-height:1.25;padding:1px 4px;border-radius:4px;background:#d7f0df;color:#1f5c37;margin-top:1px}
+.day .calnote{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;max-width:100%;overflow:hidden;white-space:normal;overflow-wrap:anywhere;word-break:break-all;font-size:11px;font-weight:700;line-height:1.3;padding:1px 2px;border-radius:4px;background:#d7f0df;color:#1f5c37;margin-top:1px}
 .day.sel .calnote{background:rgba(255,255,255,.22);color:#fff}
 .day .sch{font-size:11px;font-weight:700;opacity:1;letter-spacing:.05em}
 .day .sch.winter{color:var(--sch-winter)}
@@ -803,7 +803,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v84</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icon-192-v53.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v85</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
