@@ -819,7 +819,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v112</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v113</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -9639,7 +9639,7 @@ function saveNotes(){return persist(NOTES_KEY,state.notes);}
 var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
-  tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
+  tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedStatsOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
   favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,schedNoteEdit:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,datedNotesOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
@@ -12597,8 +12597,10 @@ function scheduleHtml(){
     '<li>匯出PDF（直式，手機直著看）或匯出圖片：會先開啟預覽，下方按下載（下載PDF／下載圖檔），下載後自己用 LINE 傳給員工。</li>'+
     '<li>匯出是給員工看的版本：只有班表、工作室休假與代表色，沒有統計時數、沒有小記事；統計與記事只在這頁給你自己看。</li>'+
     '<li>班表存在這台裝置。</li></ol>':"")+'</section>';
-  var stats='<section class="card"><h2 style="margin-top:0">'+m+' 月統計</h2>'+
-    state.sched.people.map(function(person,idx){
+  var statsOpen=!!state.schedStatsOpen;
+  var stats='<section class="card"><div class="festhead"><h2 style="margin:0">'+m+' 月統計</h2>'+
+    '<button type="button" class="festtoggle" data-action="toggle-sched-stats" aria-expanded="'+statsOpen+'" aria-label="'+(statsOpen?"收合":"展開")+m+'月統計">'+(statsOpen?"收合 ▴":"展開 ▾")+'</button></div>'+
+    (statsOpen?('<div style="margin-top:8px">'+state.sched.people.map(function(person,idx){
       var st=schedStats(person,y,m);
       return '<div class="statrow"><span class="pdot" style="background:'+personColor(person,idx).bg+'"></span><b>'+esc(person.name)+'</b><div class="nums">'+
       (st.workDays?'上班 '+st.workDays+' 天・共 '+fmtHours(st.hours)+' 小時':'<span class="warn" style="color:var(--accent);font-weight:700">⚠ 本月沒有排到班：'+esc(schedZeroReason(person,y,m))+'</span>')+'<br>'+
@@ -12607,7 +12609,7 @@ function scheduleHtml(){
         if(ow)return '・只能上班勾了 '+ow+' 天';
         var un=(person.unavailable||[]).filter(function(d){var pp=parseYmd(d);return pp[0]===y&&pp[1]===m;}).length;
         return un?'・不能上班 '+un+' 天':"";})()+'</div></div>';
-    }).join("")+'</section>';
+    }).join("")+'</div>'):"")+'</section>';
   return schedBanner+schedRemindHtml()+todoHtml(3)+monthPick+schedSettingsHtml()+table+stats+printSheetHtml(y,m,dim);
 }
 var TABS=[["schedule","排班"],["notes","記事"],["calendar","月曆"],["weather","天氣"]];
@@ -14345,8 +14347,8 @@ function scrollPageTop(){
 /* 習慣性收合：只要離開 APP（切到背景／關閉頁面）就自動收起工作室、員工設定、排班教學／說明、
    節日倒數與所有來源／說明（預設收合，點標題才展開），重新進來都是收合狀態 */
 function collapseSchedSettings(){
-  if(!state.schedPeopleOpen&&!state.schedCompanyOpen&&!state.schedHelpOpen&&!state.sourceOpen&&!state.festOpen&&!state.schedRemindOpen&&!state.marrySourceOpen&&!state.calNoteOpen&&!state.finderSourceOpen&&!state.zodiacNoteOpen&&!state.zodiacDetailSourceOpen&&!state.homeFavNoteOpen&&!state.favNoteOpen&&!Object.keys(state.favYiJiOpen).length&&!state.notesNoteOpen&&!state.schedMonthNoteOpen&&!state.schedFormNoteOpen&&!state.ageOpen)return;
-  state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;state.dayYiJiOpen=false;
+  if(!state.schedPeopleOpen&&!state.schedCompanyOpen&&!state.schedHelpOpen&&!state.schedStatsOpen&&!state.sourceOpen&&!state.festOpen&&!state.schedRemindOpen&&!state.marrySourceOpen&&!state.calNoteOpen&&!state.finderSourceOpen&&!state.zodiacNoteOpen&&!state.zodiacDetailSourceOpen&&!state.homeFavNoteOpen&&!state.favNoteOpen&&!Object.keys(state.favYiJiOpen).length&&!state.notesNoteOpen&&!state.schedMonthNoteOpen&&!state.schedFormNoteOpen&&!state.ageOpen)return;
+  state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.schedStatsOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;state.dayYiJiOpen=false;
   if(!(state.schedForm&&state.schedForm.open)){
     var ni=document.getElementById("noteInput");if(ni)state.noteDraft=ni.value;
     render();
@@ -14538,7 +14540,7 @@ document.addEventListener("click",function(e){
     }
     return;
   }
-  if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;state.dayYiJiOpen=false;render();if(val==="schedule")scrollPageTop();}
+  if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.schedStatsOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;state.dayYiJiOpen=false;render();if(val==="schedule")scrollPageTop();}
   else if(a==="select"){state.selected=date;state.marrySourceOpen=false;state.schedDay=date;state.schedNoteDraft=null;state.schedPhotoDraft=null;render();}
   else if(a==="pick"){var pk=parseYmd(date);state.selected=date;state.calView={y:pk[0],m:pk[1]};state.tab="calendar";state.notice="";state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;render();scrollPageTop();}
   else if(a==="open-sched-day"){var op=parseYmd(date);state.schedView={y:op[0],m:op[1]};state.tab="schedule";state.schedDay=date;state.schedNoteDraft=null;state.schedPhotoDraft=null;state.notice="";render();scrollPageTop();}
@@ -14618,6 +14620,7 @@ document.addEventListener("click",function(e){
     state.notice="記事已刪除";saveNotes();render();
   }
   else if(a==="toggle-sched-help"){state.schedHelpOpen=!state.schedHelpOpen;render();}
+  else if(a==="toggle-sched-stats"){state.schedStatsOpen=!state.schedStatsOpen;render();}
   else if(a==="toggle-source"){state.sourceOpen=!state.sourceOpen;render();}
   else if(a==="toggle-marry-source"){state.marrySourceOpen=!state.marrySourceOpen;render();}
   else if(a==="toggle-cal-note"){state.calNoteOpen=!state.calNoteOpen;render();}
