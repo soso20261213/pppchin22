@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v105</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v106</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -14082,7 +14082,7 @@ function wxFlightCardHtml(){
   var globeHtml=wxFlt.globe?'<div style="margin-top:10px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(56,189,248,.55);background:#0f172a"><iframe src="https://globe.adsb.lol/?lat='+loc.lat+'&lon='+loc.lon+'&zoom=7" title="即時天空航機雷達" style="width:100%;height:340px;border:0;display:block" loading="lazy"></iframe></div>':"";
   return '<section class="wx-card" style="background:linear-gradient(155deg,rgba(14,116,144,.34),rgba(30,58,138,.3));border:1.5px solid rgba(56,189,248,.62);box-shadow:0 6px 20px rgba(14,165,233,.16)"><div class="wx-subhead"><h3 style="color:#fef08a;font-size:16.5px">🛫 航班即時追蹤</h3><button type="button" class="wx-pill" data-wxflt="globe" style="padding:4px 10px;font-size:12px;background:'+(wxFlt.globe?"#38bdf8":"rgba(56,189,248,.22)")+';border-color:#38bdf8;color:'+(wxFlt.globe?"#0f172a":"#e0f2fe")+';font-weight:800">'+(wxFlt.globe?"收合天空雷達":"🗺️ 滿天航機雷達")+'</button></div>'+
     '<form id="wxFltForm" style="display:flex;gap:6px;margin-top:6px"><input type="text" id="wxFltInput" value="'+esc(wxFlt.q)+'" placeholder="輸入班號：BR198、CI100、JX800、IT200" autocomplete="off" style="flex:1;min-width:0;font-size:15px;font-weight:700;padding:8px 13px;border-radius:999px;border:1.5px solid rgba(125,211,252,.7);background:rgba(15,23,42,.58);color:#ffffff;outline:none;text-transform:uppercase"><button type="submit" class="wx-pill" style="padding:8px 16px;font-size:14px;font-weight:900;background:#facc15;border-color:#fde047;color:#111827">追蹤</button></form>'+
-    hist+body+globeHtml+'</section>';
+    hist+body+globeHtml+'<p class="small" style="margin:7px 0 0;line-height:1.5;color:rgba(224,242,254,.82)">💡 查<b>停飛／延誤／登機門</b>點「Google」最快；Flightradar24 可看排班（Scheduled）、延誤（Delayed）、停飛（Canceled）與飛行中（Live）；若為聯營共掛班號查無資料請改點 Google。</p></section>';
 }
 document.addEventListener("submit",function(e){
   if(!e.target||e.target.id!=="wxFltForm")return;
