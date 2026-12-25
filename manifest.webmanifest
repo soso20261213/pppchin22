@@ -6,23 +6,23 @@
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#127636",
-  "theme_color": "#127636",
+  "background_color": "#1a542c",
+  "theme_color": "#1a542c",
   "icons": [
     {
-      "src": "icons/icon-192-new.png",
+      "src": "icons/icon-192-new2.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/icon-512-new.png",
+      "src": "icons/icon-512-new2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/apple-touch-icon-new.png",
+      "src": "icons/apple-touch-icon-new2.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
