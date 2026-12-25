@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v102</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v103</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13480,19 +13480,51 @@ function wxEqLoad(k,force){
   }).catch(function(e){wxEq.busy[k]=false;wxEq.err[k]=e&&e.message==="old"?"這支手機的瀏覽器版本太舊，讀不了氣象署地震檔，請先更新系統，或點下面看氣象署。":"地震資料暫時讀不到，請按右上角 ↻ 再試。";wxEqPaint();});
 }
 function wxEqMap(q){
-  if(q.lo<100||q.lo>170||q.la<1||q.la>51)return"";
-  var W=360,H=330,L=wxState.loc,near=wxTyKm(q.la,q.lo,L.lat,L.lon)<700,felt=q.st.filter(function(s){return s.r>=1&&(q.st.length<150||s.d<600);}),xs=[],ys=[];
-  var add=function(lo,la){var p=wxTyXY(lo,la);xs.push(p[0]);ys.push(p[1]);};
-  add(q.lo-.45,q.la-.4);add(q.lo+.45,q.la+.4);felt.forEach(function(s){add(s.lo,s.la);});if(near)add(L.lon,L.lat);if(!felt.length){add(q.lo-3,q.la-2.5);add(q.lo+3,q.la+2.5);}
-  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min.apply(null,ys),y1=Math.max.apply(null,ys),u=Math.max((x1-x0)/(W-60),(y1-y0)/(H-60)),vx=(x0+x1)/2-u*W/2,vy=(y0+y1)/2-u*H/2;
-  var T=function(lo,la){var p=wxTyXY(lo,la);return[(p[0]-vx)/u,(p[1]-vy)/u];};
-  var s='<svg class="wx-ty-map" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="震央與各地震度地圖"><g transform="scale('+(1/u)+') translate('+(-vx)+' '+(-vy)+')"><path d="'+WX_TY_COAST+'" fill="#4a4d5e" stroke="#c9cede" stroke-width=".8" vector-effect="non-scaling-stroke"/></g>';
+  if(typeof q.la!=="number"||typeof q.lo!=="number"||isNaN(q.la)||isNaN(q.lo))return"";
+  var W=360,H=330,L=wxState.loc,near=wxTyKm(q.la,q.lo,L.lat,L.lon)<700,felt=q.st.filter(function(s){return s.r>=1&&(q.st.length<150||s.d<600);});
+  var lats=[q.la-0.45,q.la+0.45],lons=[q.lo-0.5,q.lo+0.5];
+  felt.forEach(function(s){lats.push(s.la);lons.push(s.lo);});
+  if(near){lats.push(L.lat);lons.push(L.lon);}
+  if(!felt.length){lats.push(q.la-1.8,q.la+1.8);lons.push(q.lo-2.0,q.lo+2.0);}
+  var minLa=Math.max(-80,Math.min.apply(null,lats)),maxLa=Math.min(80,Math.max.apply(null,lats));
+  var minLo=Math.min.apply(null,lons),maxLo=Math.max.apply(null,lons);
+  var lat2y=function(la,z){var r=la*Math.PI/180;return(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z);};
+  var lon2x=function(lo,z){return(lo+180)/360*Math.pow(2,z);};
+  var z=9;
+  for(;z>3;z--){
+    var spanX=(lon2x(maxLo,z)-lon2x(minLo,z))*256,spanY=(lat2y(minLa,z)-lat2y(maxLa,z))*256;
+    if(spanX<=W-68&&spanY<=H-68)break;
+  }
+  var n=Math.pow(2,z),cX=(lon2x(minLo,z)+lon2x(maxLo,z))/2,cY=(lat2y(minLa,z)+lat2y(maxLa,z))/2;
+  var leftT=cX-W/512,topT=cY-H/512;
+  var tx0=Math.floor(leftT),tx1=Math.floor(cX+W/512),ty0=Math.max(0,Math.floor(topT)),ty1=Math.min(n-1,Math.floor(cY+H/512));
+  var tiles="";
+  for(var ty=ty0;ty<=ty1;ty++){
+    for(var tx=tx0;tx<=tx1;tx++){
+      var mx=((tx%n)+n)%n,px=((tx-leftT)*256/W*100).toFixed(3),py=((ty-topT)*256/H*100).toFixed(3);
+      var pw=(256/W*100+0.35).toFixed(3),ph=(256/H*100+0.35).toFixed(3);
+      tiles+='<img src="https://tile.openstreetmap.org/'+z+'/'+mx+'/'+ty+'.png" alt="" style="position:absolute;left:'+px+'%;top:'+py+'%;width:'+pw+'%;height:'+ph+'%;pointer-events:none;user-select:none">';
+    }
+  }
+  var T=function(lo,la){return[(lon2x(lo,z)-leftT)*256,(lat2y(la,z)-topT)*256];};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" style="position:absolute;inset:0;width:100%;height:100%;display:block" role="img" aria-label="震央與各地震度地圖">';
+  var c=T(q.lo,q.la);
+  s+='<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="36" fill="rgba(239,68,68,.12)" stroke="rgba(239,68,68,.55)" stroke-width="1.2"/>';
+  s+='<circle cx="'+c[0].toFixed(1)+'" cy="'+c[1].toFixed(1)+'" r="20" fill="rgba(239,68,68,.2)" stroke="rgba(239,68,68,.75)" stroke-width="1.4"/>';
   var few=felt.length<45;
-  felt.slice().sort(function(a,b){return a.r-b.r;}).forEach(function(x){var p=T(x.lo,x.la),z=wxEqIv(x.r);s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(few?8:3.5)+'" fill="'+z[2]+'" stroke="#171829"/>'+(few?'<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="800" fill="#17171c">'+z[1].replace("級","").replace("弱","-").replace("強","+")+'</text>':'');});
-  var c=T(q.lo,q.la),star="";for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,r=i%2?5:12;star+=(i?"L":"M")+(c[0]+r*Math.cos(a)).toFixed(1)+" "+(c[1]+r*Math.sin(a)).toFixed(1);}
-  s+='<path d="'+star+'Z" fill="#ff3b3b" stroke="#fff" stroke-width="1.5"/>';
-  if(near){var h=T(L.lon,L.lat);s+='<path d="M'+h[0].toFixed(1)+' '+h[1].toFixed(1)+'l-4-9a4.5 4.5 0 1 1 8 0z" fill="#fde047" stroke="#171829"/><text x="'+h[0].toFixed(1)+'" y="'+(h[1]-19).toFixed(1)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#fde047" stroke="#171829" stroke-width="3" paint-order="stroke">'+esc(L.name)+'</text>';}
-  return s+'</svg><p class="small dim" style="margin:6px 0 0">★ 震央　'+(felt.length?"圓點是測站，數字是震度":"")+'</p>';
+  felt.slice().sort(function(a,b){return a.r-b.r;}).forEach(function(x){
+    var p=T(x.lo,x.la),zIv=wxEqIv(x.r);
+    s+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(few?8.5:4)+'" fill="'+zIv[2]+'" stroke="#111827" stroke-width="1.2"/>'+
+      (few?'<text x="'+p[0].toFixed(1)+'" y="'+(p[1]+3.5).toFixed(1)+'" text-anchor="middle" font-size="10" font-weight="900" fill="#111827">'+zIv[1].replace("級","").replace("弱","-").replace("強","+")+'</text>':'');
+  });
+  var star="";for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,r=i%2?5.5:13;star+=(i?"L":"M")+(c[0]+r*Math.cos(a)).toFixed(1)+" "+(c[1]+r*Math.sin(a)).toFixed(1);}
+  s+='<path d="'+star+'Z" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>';
+  if(near){
+    var h=T(L.lon,L.lat);
+    s+='<path d="M'+h[0].toFixed(1)+' '+h[1].toFixed(1)+'l-4.5-10a5 5 0 1 1 9 0z" fill="#facc15" stroke="#111827" stroke-width="1.3"/><text x="'+h[0].toFixed(1)+'" y="'+(h[1]-20).toFixed(1)+'" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fef08a" stroke="#111827" stroke-width="3.5" paint-order="stroke">'+esc(L.name)+'</text>';
+  }
+  s+='</svg>';
+  return '<div class="wx-eq-osm" style="position:relative;width:100%;max-width:480px;aspect-ratio:360/330;margin:10px auto 0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.2);background:#cbd5e1">'+tiles+s+'<div style="position:absolute;right:6px;bottom:5px;font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(15,23,42,.68);color:#e2e8f0;pointer-events:none">© OpenStreetMap</div></div><p class="small dim" style="margin:6px 0 0">★ 震央　'+(felt.length?"圓點是測站，數字是震度":"")+'</p>';
 }
 /* 所選地點搖多大：先用鄉鎮震度，沒有就用最近的測站 */
 function wxEqHere(q){
