@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v94</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v95</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13472,9 +13472,11 @@ function wxEqPageHtml(){
   return h+'<button type="button" class="wx-ty-entry" data-wxshare="1" style="margin:16px 0 4px"><span>📤 傳給別人看</span><span>對方不用裝 APP</span></button><p class="small dim" style="margin:10px 0 0">時間都是臺灣時間。資料來源：'+({TW:"中央氣象署",JP:"日本氣象廳"}[k]||"美國地質調查所 USGS")+'。這裡是震後報告，不是地震警報。</p></div>';
 }
 function wxEqEntryHtml(){
-  if(!wxEq.at.TW||Date.now()-wxEq.at.TW>=3e5)setTimeout(function(){wxEqLoad("TW",false);},0);
-  var q=wxEq.d.TW&&wxEq.d.TW[0],hot=q&&Date.now()-q.t<216e5&&q.max>=4;
-  return '<button type="button" id="wxEqEntry" class="wx-ty-entry'+(hot?" hot":"")+'" data-wxeq="open"><span>🌏 地震</span><span>'+(q?wxTyFmt(q.t)+" 規模"+q.mag.toFixed(1):"看各地震度")+' ›</span></button>';
+  var k=wxState.country||"TW";
+  if(!wxEq.at[k]||Date.now()-wxEq.at[k]>=3e5)setTimeout(function(){wxEqLoad(k,false);},0);
+  var q=wxEq.d[k]&&wxEq.d[k][0],hot=q&&Date.now()-q.t<216e5&&q.max>=4;
+  var lbl=q?(wxTyFmt(q.t)+" 規模"+q.mag.toFixed(1)):(wxEq.busy[k]?"更新中…":"看各地震度");
+  return '<button type="button" id="wxEqEntry" class="wx-ty-entry'+(hot?" hot":"")+'" data-wxeq="open"><span>🌏 地震</span><span>'+lbl+' ›</span></button>';
 }
 function wxEqPaint(){
   if(state.tab!=="weather")return;
