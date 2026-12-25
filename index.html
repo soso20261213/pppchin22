@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v97</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v98</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13025,7 +13025,7 @@ function wxObsNote(d){
   return '<p class="wx-loc-time" style="margin-top:4px">'+(o?"氣象署"+esc(o.name)+"測站（"+esc(o.town)+"，約 "+o.km+" 公里）"+o.t.slice(11,16)+" 實測"+(o.weather?"":"；天氣現象沒有觀測，用預報"):"附近測站的實測值暫時讀不到，這是預報模式的估計值")+'</p>';
 }
 var WX_CWA_PROXY="https://fancy-snow-68b5.a507508.workers.dev";
-var wxCwaFc={county:"",rows:null,at:0,busy:false,err:""};
+var wxCwaFc={county:"",hours:null,at:0,busy:false,err:""};
 var WX_TW_COUNTIES=["基隆市","臺北市","新北市","桃園市","新竹市","新竹縣","苗栗縣","臺中市","彰化縣","南投縣","雲林縣","嘉義市","嘉義縣","臺南市","高雄市","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣"];
 function wxCwaCounty(loc){
   var s=((loc&&loc.fullName)||"")+" "+((loc&&loc.name)||"");
@@ -13033,50 +13033,63 @@ function wxCwaCounty(loc){
   for(var i=0;i<WX_TW_COUNTIES.length;i++){if(s.indexOf(WX_TW_COUNTIES[i])>=0)return WX_TW_COUNTIES[i];}
   return "宜蘭縣";
 }
+function wxCwaToWmo(code){
+  var c=parseInt(code,10)||0;
+  if(c===1)return 0;
+  if(c===2||c===3)return 1;
+  if(c===4)return 2;
+  if(c>=5&&c<=7)return 3;
+  if((c>=24&&c<=28))return 45;
+  if((c>=15&&c<=18)||c===21||c===22||(c>=33&&c<=36)||c===41)return 95;
+  if(c===23||c===37||c===42)return 71;
+  if((c>=29&&c<=32)||c===38||c===39)return 53;
+  if((c>=8&&c<=14)||c===19||c===20)return 61;
+  return 3;
+}
 function wxCwaFcLoad(county,force){
-  if(!force&&wxCwaFc.county===county&&wxCwaFc.rows&&Date.now()-wxCwaFc.at<6e5)return;
+  if(!force&&wxCwaFc.county===county&&wxCwaFc.hours&&Date.now()-wxCwaFc.at<6e5)return;
   if(wxCwaFc.busy&&wxCwaFc.county===county)return;
   wxCwaFc.busy=true;wxCwaFc.county=county;wxCwaFc.err="";
-  var u=WX_CWA_PROXY+"/?county="+encodeURIComponent(county);
+  var u=WX_CWA_PROXY+"/?type=3d&town="+encodeURIComponent(county);
   fetch(u).then(function(r){if(!r.ok)throw new Error("氣象署預報連線失敗 ("+r.status+")");return r.json();}).then(function(j){
-    var l=j&&j.records&&j.records.location&&j.records.location[0];
+    var l=j&&j.records&&j.records.Locations&&j.records.Locations[0]&&j.records.Locations[0].Location&&j.records.Locations[0].Location[0];
     if(!l)throw new Error("查無 "+county+" 預報資料");
-    var map={};(l.weatherElement||[]).forEach(function(e){map[e.elementName]=e.time||[];});
-    var rows=(map.Wx||[]).map(function(t,i){
-      return{
-        from:(t.startTime||"").slice(5,16).replace("-","/"),
-        to:(t.endTime||"").slice(11,16),
-        wx:(t.parameter&&t.parameter.parameterName)||"",
-        pop:(map.PoP&&map.PoP[i]&&map.PoP[i].parameter&&map.PoP[i].parameter.parameterName)||"0",
-        min:(map.MinT&&map.MinT[i]&&map.MinT[i].parameter&&map.MinT[i].parameter.parameterName)||"",
-        max:(map.MaxT&&map.MaxT[i]&&map.MaxT[i].parameter&&map.MaxT[i].parameter.parameterName)||"",
-        ci:(map.CI&&map.CI[i]&&map.CI[i].parameter&&map.CI[i].parameter.parameterName)||""
-      };
-    });
-    wxCwaFc.rows=rows;wxCwaFc.at=Date.now();wxCwaFc.busy=false;wxCwaFc.err="";
+    var map={};(l.WeatherElement||[]).forEach(function(e){map[e.ElementName]=e.Time||[];});
+    var tArr=map["溫度"]||[],popArr=map["3小時降雨機率"]||[],wxArr=map["天氣現象"]||[];
+    function pickRange(arr,iso){
+      var ts=Date.parse(iso);
+      for(var i=0;i<arr.length;i++){
+        var s=Date.parse(arr[i].StartTime),e=Date.parse(arr[i].EndTime);
+        if(ts>=s&&ts<e)return arr[i];
+      }
+      return arr[0]||null;
+    }
+    var nowMs=Date.now()-36e5;
+    var hours=[];
+    for(var i=0;i<tArr.length&&hours.length<24;i++){
+      var dt=tArr[i].DataTime||"",ms=Date.parse(dt);
+      if(!isNaN(ms)&&ms<nowMs)continue;
+      var hrNum=parseInt(dt.slice(11,13),10);
+      var popO=pickRange(popArr,dt),wxO=pickRange(wxArr,dt);
+      var popV=(popO&&popO.ElementValue&&popO.ElementValue[0]&&popO.ElementValue[0].ProbabilityOfPrecipitation);
+      var wxC=(wxO&&wxO.ElementValue&&wxO.ElementValue[0]&&wxO.ElementValue[0].WeatherCode)||"07";
+      hours.push({
+        hour:hours.length===0?"現在":dt.slice(11,16),
+        t:dt.slice(0,16),
+        temp:Math.round(parseFloat((tArr[i].ElementValue&&tArr[i].ElementValue[0]&&tArr[i].ElementValue[0].Temperature)||0)),
+        prob:Math.round(parseFloat(popV==null||popV==="-"?0:popV)),
+        code:wxCwaToWmo(wxC),
+        isDay:(hrNum>=6&&hrNum<18)?1:0,
+        snow:0
+      });
+    }
+    wxCwaFc.hours=hours.length?hours:null;wxCwaFc.at=Date.now();wxCwaFc.busy=false;wxCwaFc.err="";
     if(state.tab==="weather")render();
   }).catch(function(e){
     wxCwaFc.busy=false;wxCwaFc.err=(e&&e.message)||"讀取失敗";
     if(state.tab==="weather")render();
   });
 }
-function wxCwaFcHtml(loc){
-  var county=wxCwaCounty(loc);
-  if(wxCwaFc.county!==county||!wxCwaFc.rows||Date.now()-wxCwaFc.at>=6e5)setTimeout(function(){wxCwaFcLoad(county,false);},0);
-  var body=wxCwaFc.busy&&!wxCwaFc.rows?'<p class="dim" style="margin:4px 0 0">正在讀取氣象署 '+esc(county)+' 官方預報…</p>':
-    wxCwaFc.err?'<p style="color:#fda4af;margin:4px 0 0">'+esc(wxCwaFc.err)+'</p>':
-    (wxCwaFc.rows||[]).map(function(r){
-      return '<div style="display:grid;grid-template-columns:1.1fr 1.2fr auto;gap:6px;align-items:center;padding:8px 10px;margin-top:6px;border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);font-size:13px">'+
-        '<div><div style="font-weight:700">'+esc(r.from)+'–'+esc(r.to)+'</div><div class="small dim">'+esc(r.ci)+'</div></div>'+
-        '<div style="text-align:center"><div style="font-weight:700">'+esc(r.wx)+'</div><div style="color:#7dd3fc;font-weight:700">🌧️ '+esc(r.pop)+'%</div></div>'+
-        '<div style="text-align:right;font-weight:800;white-space:nowrap"><span class="dim" style="font-weight:600;margin-right:4px">'+esc(r.min)+'°</span>'+esc(r.max)+'°</div></div>';
-    }).join("");
-  return '<section class="wx-card"><div class="wx-subhead"><h3 style="font-size:15px">🇹🇼 氣象署官方 36 小時（'+esc(county)+'）</h3><button type="button" class="wx-pill" data-wxcwa="refresh" style="padding:4px 9px;font-size:12px" aria-label="重新整理氣象署預報">↻</button></div>'+body+'</section>';
-}
-document.addEventListener("click",function(e){
-  var b=e.target&&e.target.closest&&e.target.closest("[data-wxcwa]");if(!b)return;
-  if(b.getAttribute("data-wxcwa")==="refresh"){wxCwaFcLoad(wxCwaCounty(wxState.loc),true);render();}
-});
 function wxLoadWeather(force){
   var loc=wxState.loc;if(!loc)return;
   if(!force&&wxState.loadedId===loc.id&&(wxState.data||wxState.loading))return;
@@ -13957,11 +13970,13 @@ function weatherTabHtml(){
     var alerts=wxSevereAlerts(d);
     html+='<section class="wx-card"><div class="wx-subhead"><h3>⚠️ 天氣提醒</h3>'+'<a class="wx-link" href="'+WX_REGION[wxState.country].warn+'" target="_blank" rel="noopener noreferrer">↗ '+WX_REGION[wxState.country].wl+'</a>'+'</div><div class="wx-alerts">'+
       (alerts.length?alerts.map(function(a){return '<div class="wx-alert '+a.lv+'">'+esc(a.txt)+'</div>';}).join(""):'')+'</div></section>';
-    if(wxState.country==="TW")html+=wxCwaFcHtml(loc);
     var selDate=wxState.selDate||"";
     html+=wxTrendHtml(d);
-    var hrTitle=selDate?(wxFmtDay(selDate)+"・逐時預報 (00:00–23:00)"):"未來 24 小時逐時預報";
-    var hrList=selDate?((d.hourlyByDate&&d.hourlyByDate[selDate])||[]):d.hourly;
+    var cwaC=wxState.country==="TW"?wxCwaCounty(loc):"";
+    if(cwaC&&!selDate&&(wxCwaFc.county!==cwaC||!wxCwaFc.hours||Date.now()-wxCwaFc.at>=6e5))setTimeout(function(){wxCwaFcLoad(cwaC,false);},0);
+    var useCwaHr=cwaC&&!selDate&&wxCwaFc.county===cwaC&&wxCwaFc.hours&&wxCwaFc.hours.length;
+    var hrTitle=selDate?(wxFmtDay(selDate)+"・逐時預報 (00:00–23:00)"):(useCwaHr?("未來 24 小時逐時預報（氣象署・"+cwaC+"）"):"未來 24 小時逐時預報");
+    var hrList=selDate?((d.hourlyByDate&&d.hourlyByDate[selDate])||[]):(useCwaHr?wxCwaFc.hours:d.hourly);
     html+='<section class="wx-card" id="wxHourlyCard"><div class="wx-subhead"><h3 style="font-size:16px">'+esc(hrTitle)+'</h3>'+(selDate?'<button type="button" class="wx-pill wx-backnow" data-wx="reset-day">回到現在</button>':'')+'</div>'+
       (hrList.length?'<div class="wx-hourly" id="wxHourlyScroll">'+hrList.map(function(h){var hm=wxWmo(h.code,h.isDay),isSn=wxHourSnow(h,isJpKr);var foot=isSn?'<div class="wx-hr-snow">❄️'+h.prob+'%</div>':'<div style="font-size:12px;color:#7dd3fc;font-weight:700">'+(h.temp<=0?"💧":"🌧️")+h.prob+'%</div>';return '<div class="wx-hr'+(isSn?' is-snow':'')+'"><div class="dim">'+h.hour+'</div><div style="font-size:20px;margin:3px 0">'+(isSn&&!wxIsSnow(h.code)&&h.snow>0?'❄️':wxWarmSnow(h)?'🌧️':hm.e)+'</div><div style="font-weight:800">'+h.temp+'°</div>'+foot+'</div>';}).join("")+'</div>':'<p class="dim" style="margin:4px 0 0">此日期僅提供單日預報，無逐時資料。</p>')+wxWarmNote(hrList)+'</section>';
     var vis=d.daily.slice(0,10),r24=wxRain24(d,isJpKr);
