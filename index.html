@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v96</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-new.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v97</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -14032,26 +14032,44 @@ document.addEventListener("keydown",function(e){
   if(!el)return;
   e.preventDefault();el.click();
 });
-document.addEventListener("input",function(e){
-  if(!e.target||e.target.id!=="wxSearchInput")return;
-  var q=e.target.value;wxState.query=q;
+var wxSearchComposing=false;
+function wxUpdateDrop(){
+  var inp=document.getElementById("wxSearchInput");if(!inp)return;
+  var box=inp.parentNode;if(!box)return;
+  var old=box.querySelector(".wx-drop");
+  var q=(wxState.query||"").trim();
+  if(!q){if(old)old.remove();return;}
+  var inner=wxState.searching?'<button type="button" disabled>搜尋中…</button>':wxState.hits.length?wxState.hits.map(function(h,i){return '<button type="button" data-wx="pick-hit" data-wx-val="'+i+'"><span>'+esc(h.fullName)+'</span><span class="small dim">'+h.country+'</span></button>';}).join(""):'<button type="button" disabled>找不到相符地點</button>';
+  if(old){old.innerHTML=inner;}else{var dv=document.createElement("div");dv.className="wx-drop";dv.innerHTML=inner;box.appendChild(dv);}
+}
+function wxDoSearch(q){
   if(wxSearchTimer)clearTimeout(wxSearchTimer);
-  if(!q.trim()){wxState.hits=[];wxState.searching=false;render();var el0=document.getElementById("wxSearchInput");if(el0)el0.focus();return;}
-  wxState.searching=true;
+  var tq=(q||"").trim();
+  if(!tq){wxState.hits=[];wxState.searching=false;wxUpdateDrop();return;}
+  wxState.searching=true;wxUpdateDrop();
   var localAll=[].concat(WX_PRESETS.TW,WX_PRESETS.JP,WX_PRESETS.KR,WX_EXTRA);
-  var localHits=localAll.filter(function(x){return x.name.indexOf(q.trim())>=0||x.fullName.indexOf(q.trim())>=0;});
+  var localHits=localAll.filter(function(x){return x.name.indexOf(tq)>=0||x.fullName.indexOf(tq)>=0;});
   wxSearchTimer=setTimeout(function(){
-    fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q.trim())+"&count=10&language=zh&format=json")
+    fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(tq)+"&count=10&language=zh&format=json")
       .then(function(r){return r.ok?r.json():null;})
       .then(function(j){
+        if((wxState.query||"").trim()!==tq)return;
         var api=((j&&j.results)||[]).filter(function(r){return r.country_code==="TW"||r.country_code==="JP"||r.country_code==="KR";}).map(function(r){
           return{id:r.country_code.toLowerCase()+"-"+r.id,country:r.country_code,name:r.name,fullName:[r.country,r.admin1,r.name].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;}).join(" "),lat:r.latitude,lon:r.longitude,tz:r.timezone||(r.country_code==="JP"?"Asia/Tokyo":r.country_code==="KR"?"Asia/Seoul":"Asia/Taipei")};
         });
         var merged=localHits.slice();api.forEach(function(h){if(!merged.some(function(m){return Math.abs(m.lat-h.lat)<0.03&&Math.abs(m.lon-h.lon)<0.03;}))merged.push(h);});
         wxState.hits=merged.slice(0,10);wxState.searching=false;
-        if(state.tab==="weather"){render();var el=document.getElementById("wxSearchInput");if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length);}}
-      }).catch(function(){wxState.hits=localHits;wxState.searching=false;if(state.tab==="weather")render();});
-  },320);
+        wxUpdateDrop();
+      }).catch(function(){wxState.hits=localHits;wxState.searching=false;wxUpdateDrop();});
+  },280);
+}
+document.addEventListener("compositionstart",function(e){if(e.target&&e.target.id==="wxSearchInput")wxSearchComposing=true;});
+document.addEventListener("compositionend",function(e){if(e.target&&e.target.id==="wxSearchInput"){wxSearchComposing=false;wxState.query=e.target.value;wxDoSearch(e.target.value);}});
+document.addEventListener("input",function(e){
+  if(!e.target||e.target.id!=="wxSearchInput")return;
+  wxState.query=e.target.value;
+  if(wxSearchComposing)return;
+  wxDoSearch(e.target.value);
 });
 function render(){
   document.getElementById("tabs").innerHTML=TABS.map(function(tb){
