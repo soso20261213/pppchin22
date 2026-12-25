@@ -819,7 +819,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v109</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v110</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -9640,7 +9640,7 @@ var JUST_SEEDED=seedFromRouwanOnce(false);
 var TODAY=todayStr();
 var state={
   tab:"schedule",selected:TODAY,notice:JUST_SEEDED?"已自動從肉丸天書複製一份排班與記事（肉丸天書原資料仍保留，之後兩邊各自獨立）。":"",bride:"",groom:"",zodiac:"",zodiacYear:Math.min(2030,Math.max(2025,parseYmd(TODAY)[0])),birthYear:"",birthMsg:"",festOpen:false,schedRemindOpen:false,dimujingOpen:false,carOpen:false,ageOpen:false,relExplainOpen:false,liuHaiOpen:false,relTableOpen:false,detailWholeYearOpen:false,detailHaiOpen:false,detailRelOpen:false,schedHelpOpen:false,schedPeopleOpen:false,schedCompanyOpen:false,sourceOpen:false,marrySourceOpen:false,calNoteOpen:false,finderSourceOpen:false,zodiacNoteOpen:false,zodiacDetailSourceOpen:false,homeFavNoteOpen:false,favNoteOpen:false,favYiJiOpen:{},notesNoteOpen:false,schedMonthNoteOpen:false,schedFormNoteOpen:false,termExplain:"",
-  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,schedNoteEdit:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
+  favs:loadFavs(),notes:loadNotes(),noteDraft:"",notePhotos:[],editingNoteId:"",pendingFav:null,schedPhotoDraft:null,schedNoteEdit:null,viewPhotoId:"",noteDetail:null,notesFeedOpen:false,datedNotesOpen:false,notesFeedMode:(function(){try{return localStorage.getItem("wanwan-notes-feed-mode")==="notes"?"notes":"all";}catch(e){return "all";}})(),dayYiJiOpen:false,sched:loadSched(),schedView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),schedEdit:null,unavailEdit:null,onlyWorkEdit:null,timePick:null,schedForm:{id:"",name:"",start:"10:00",end:"18:00",avoidHoliday:true,restPerWeek:0,open:false,color:null},
   exportPreview:null,calView:(function(){var p=parseYmd(TODAY);return{y:p[0],m:p[1]};})(),
   finder:{activity:"嫁娶",start:TODAY,end:addDays(TODAY,180),avoid:[],holiday:"any",searched:false}
 };
@@ -11032,11 +11032,12 @@ function favoritesHtml(){
     }).join("")+'</section>';
 }
 function datedNotesHtml(){
-  if(!state.favs.length)
-    return '<section class="card" aria-label="重要日期記事"><h2 style="margin:0 0 6px">重要日期記事</h2><p class="dim" style="margin:0">還沒有重要日期記事。在「月曆」點日期、「排班」點格子或用「🎤 語音記事」就會顯示在這裡。</p></section>';
+  if(!state.favs.length)return "";
   var list=sortedFavs();
-  return '<section class="card" aria-label="重要日期記事"><h2 style="margin:0 0 4px">重要日期記事（'+list.length+' 筆）</h2>'+
-    '<div class="dated-list">'+
+  var pastCount=list.filter(function(f){return f.date<TODAY;}).length;
+  var open=!!state.datedNotesOpen;
+  var title="📋 全部日期記事管理（"+list.length+" 筆"+(pastCount?"，含 "+pastCount+" 筆已過期":"")+"）";
+  var body=open?('<div class="dated-list" style="margin-top:6px">'+
     list.map(function(fav){
       var p=parseYmd(fav.date),phc=dayPhotosOf(fav.date).length;
       var dtLabel=p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(fav.date)]+"）";
@@ -11049,7 +11050,9 @@ function datedNotesHtml(){
         '<button type="button" data-action="edit-fav-title" data-date="'+fav.date+'">編</button>'+
         '<button type="button" class="del" data-action="remove-fav" data-date="'+fav.date+'" aria-label="刪除記事 '+fav.date+'">刪</button>'+
         '</div></div>';
-    }).join("")+'</div></section>';
+    }).join("")+'</div>'):"";
+  return '<section class="card" aria-label="全部日期記事管理"><div class="festhead"><h2 style="margin:0;font-size:17px">'+title+'</h2>'+
+    '<button type="button" class="festtoggle" data-action="toggle-dated-notes" aria-expanded="'+open+'">'+(open?"收合 ▴":"展開 ▾")+'</button></div>'+body+'</section>';
 }
 function backupCardHtml(){
   return '<details class="card" style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家、備份與匯出 Google 日曆（點開看說明）</summary>'+
@@ -14422,6 +14425,7 @@ document.addEventListener("click",function(e){
   }
   if(a==="notes-feed-mode"){state.notesFeedMode=val==="notes"?"notes":"all";try{localStorage.setItem("wanwan-notes-feed-mode",state.notesFeedMode);}catch(e2){}render();return;}
   if(a==="toggle-notes-feed"){state.notesFeedOpen=!state.notesFeedOpen;render();return;}
+  if(a==="toggle-dated-notes"){state.datedNotesOpen=!state.datedNotesOpen;render();return;}
   if(a==="note-detail-close"){state.noteDetail=null;render();return;}
   if(a==="ics-guide-open"){if(state.icsGuide)state.icsGuide.open=true;render();return;}
   if(a==="ics-guide-close"){if(state.icsGuide)state.icsGuide.open=false;render();return;}
