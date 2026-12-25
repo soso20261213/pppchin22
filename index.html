@@ -58,7 +58,7 @@ h1{margin:0;padding:8px 12px 0;text-align:center;font-size:20px;letter-spacing:.
 @media(min-width:900px){.ht-dogs{height:46px}.ht-icon{width:42px;height:42px}}
 @media(max-width:520px){.header-top{padding:6px 8px 2px;gap:6px}.ht-dogs{height:32px}.ht-actions{width:100%;justify-content:flex-start}.ht-btn{flex:1 1 0;padding:5px 4px;font-size:12px}}
 nav{display:flex;gap:4px;max-width:680px;margin:0 auto;padding:8px 8px}
-nav button{flex:1 1 0;min-width:0;border-radius:999px;padding:8px 2px;font-size:14px;color:var(--dim);white-space:nowrap}
+nav button{flex:1 1 0;min-width:0;border-radius:999px;padding:9px 4px;font-size:18px;font-weight:700;color:var(--dim);white-space:nowrap}
 nav button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
 main{max-width:680px;width:100%;margin:0 auto;padding:16px 12px calc(32px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;flex-direction:column;gap:16px;overflow-x:hidden}
 main>*{min-width:0;max-width:100%;width:100%}
@@ -405,7 +405,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
   body{font-size:19px}
   h1{font-size:30px;padding-top:16px}
   nav{max-width:1600px;padding:12px 32px}
-  nav button{font-size:18px;padding:12px 0}
+  nav button{font-size:20px;padding:12px 0}
   main{max-width:1600px;padding:28px 32px 56px;display:flex;flex-direction:column;gap:22px}
   main>*{min-width:0;width:100%}
   .card{padding:26px 30px;border-radius:18px}
@@ -819,7 +819,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v111</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v112</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
