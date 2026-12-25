@@ -253,6 +253,16 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .tag.makeup{border:1px solid var(--accent);background:var(--ji-bg);color:var(--accent);font-weight:700}
 .result .favbtn{padding:6px 12px}
 .favrow{background:var(--surface);border:1px solid var(--border);border-left:6px solid var(--gold);border-radius:12px;padding:12px}
+.dated-list{display:flex;flex-direction:column}
+.dated-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.16)}
+.dated-item:last-child{border-bottom:0;padding-bottom:2px}
+.dated-main{flex:1;min-width:0;text-align:left;background:none;border:0;padding:2px 0;font:inherit;color:inherit;cursor:pointer}
+.dated-title{display:block;font-size:16px;font-weight:700;color:var(--text);line-height:1.35;overflow-wrap:anywhere}
+.dated-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;font-size:13px;color:var(--dim);font-weight:600}
+.dated-meta .cd{color:var(--accent);font-weight:700}
+.dated-btns{display:flex;gap:4px;flex-shrink:0}
+.dated-btns button{min-height:30px;padding:3px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:700}
+.dated-btns button.del{color:var(--accent);border-color:var(--accent)}
 .favstar{color:var(--gold);font-weight:700}
 .favtitle{color:var(--accent);font-weight:700}
 .favdate{color:var(--sch-winter);font-weight:700;white-space:nowrap}
@@ -809,7 +819,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v107</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v108</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -9930,8 +9940,45 @@ function stopVoiceInput(){
 }
 function toggleVoiceInput(targetId,btn){
   if(voiceRec&&voiceTargetId===targetId){
-    stopVoiceInput();
-    setVoiceStatus(targetId,"已停止語音收音，確認文字無誤即可按儲存。",false);
+    var stoppingRec=voiceRec;
+    if(voiceSilenceTimer){clearTimeout(voiceSilenceTimer);voiceSilenceTimer=null;}
+    voiceRec=null;
+    if(voiceBtnEl){
+      voiceBtnEl.classList.remove("listening");
+      voiceBtnEl.textContent=voiceBtnEl.getAttribute("data-label")||"🎤 語音輸入";
+      voiceBtnEl=null;
+    }
+    voiceTargetId="";
+    var curEl=document.getElementById(targetId);
+    var curVal=curEl?(curEl.value||"").trim():"";
+    var isNoteAutoTarget=(targetId==="voiceQuickInput"||(targetId==="noteInput"&&!state.editingNoteId));
+    if(isNoteAutoTarget&&curVal){
+      syncVoiceDraft(targetId,curEl.value);
+      var detStop=parseNoteDates(curVal);
+      if(detStop&&targetId==="voiceQuickInput"&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
+        var qdStop=document.getElementById("voiceQuickDate");
+        if(qdStop)qdStop.value=detStop.date;
+        if(state.voiceQuick)state.voiceQuick.date=detStop.date;
+        var qeStop=document.getElementById("voiceQuickEnd");if(!(state.voiceQuick&&state.voiceQuick.manualEnd)){if(qeStop)qeStop.value=detStop.end;if(state.voiceQuick)state.voiceQuick.end=detStop.end;}
+        setVoiceStatus(targetId,"✅ 已自動辨識 "+prettyDate(detStop.date)+(detStop.end?" 到 "+prettyDate(detStop.end):detStop.due?"（到期日）":"")+"，確認沒問題按「儲存記事」即可！",false);
+      }else if(detStop&&targetId==="noteInput"){
+        setVoiceStatus(targetId,"✅ 已自動辨識 "+prettyDate(detStop.date)+(detStop.end?" 到 "+prettyDate(detStop.end):detStop.due?"（到期日）":"")+"，按「新增記事」會直接存到這一天！",false);
+      }else{
+        setVoiceStatus(targetId,"已停止語音收音，確認文字無誤即可按儲存。",false);
+      }
+    }else{
+      setVoiceStatus(targetId,"已停止語音收音，確認文字無誤即可按儲存。",false);
+    }
+    try{
+      if(isNoteAutoTarget){
+        stoppingRec._manualStopped=true;
+        stoppingRec._parsedText=curVal;
+        stoppingRec.stop();
+      }else{
+        stoppingRec.onresult=null;stoppingRec.onerror=null;stoppingRec.onend=null;
+        stoppingRec.stop();
+      }
+    }catch(e){}
     return;
   }
   stopVoiceInput();
@@ -9964,7 +10011,8 @@ function toggleVoiceInput(targetId,btn){
     setVoiceStatus(targetId,"🔴 正在聽你說話（停頓約 6 秒自動結束，或再按一次停止）…",false);
     armSilenceTimer();
     rec.onresult=function(ev){
-      armSilenceTimer();
+      if(voiceRec!==rec&&!rec._manualStopped)return;
+      if(voiceRec===rec)armSilenceTimer();
       var fin="",inter="";
       for(var i=0;i<ev.results.length;i++){
         var t=(ev.results[i][0]&&ev.results[i][0].transcript)||"";
@@ -9980,6 +10028,7 @@ function toggleVoiceInput(targetId,btn){
       }
     };
     rec.onerror=function(ev){
+      if(rec._manualStopped)return;
       var code=ev&&ev.error?ev.error:"";
       if(code==="aborted")return;
       var msg="語音辨識發生錯誤，請再試一次。";
@@ -9997,11 +10046,14 @@ function toggleVoiceInput(targetId,btn){
         btn.textContent=btn.getAttribute("data-label")||"🎤 語音輸入";
         voiceBtnEl=null;
       }
+      if(voiceRec&&voiceRec!==rec)return;
       var spoke=(finalChunk||lastSpoken||"").trim();if(spoke&&!noteIsBirthday(spoke))spoke=spokenYears(spoke);
       var cur=document.getElementById(targetId);
       if(cur){
         if(spoke){
-          cur.value=prefix+spoke;
+          var nextVal=prefix+spoke;
+          if(rec._manualStopped&&nextVal.trim()===(rec._parsedText||""))return;
+          cur.value=nextVal;
           syncVoiceDraft(targetId,cur.value);
           var det=(targetId==="voiceQuickInput"||(targetId==="noteInput"&&!state.editingNoteId))?parseNoteDates(cur.value):null;
           if(det&&targetId==="voiceQuickInput"&&(!state.voiceQuick||!state.voiceQuick.manualDate)){
@@ -10677,6 +10729,9 @@ function voiceQuickSheetHtml(){
     '<button type="button" data-action="voice-quick-tpl" data-tpl="每月固定____">🗓 每月循環</button>'+
     '</div>'+
     '<textarea id="voiceQuickInput" rows="3" maxlength="1000" placeholder="按下方「🎤 語音輸入」開始講話，也可以手動修改…">'+esc(vq.text||"")+'</textarea>'+
+    '<div class="notebtns" style="margin-top:6px">'+
+    '<button type="button" id="voiceQuickMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceQuickInput" data-label="🎤 語音輸入">🎤 語音輸入</button>'+
+    '</div>'+
     voiceStatusHtml("voiceQuickInput")+
     '<label style="margin-top:12px">📎 附件照片（拍照上傳或選相簿，電腦可 Ctrl+V 貼圖）</label>'+
     '<div class="notebtns" style="margin-top:6px">'+photoPickerBtnsHtml("quick")+'</div>'+
@@ -10691,7 +10746,6 @@ function voiceQuickSheetHtml(){
     '<button type="button" data-action="voice-quick-date" data-date="'+tmr+'">明天</button>'+
     '</div>'+
     '<div class="btns">'+
-    '<button type="button" id="voiceQuickMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceQuickInput" data-label="🎤 語音輸入">🎤 語音輸入</button>'+
     '<button type="button" class="primary" data-action="voice-quick-save">儲存記事</button>'+
     '<button type="button" class="ghost" data-action="voice-quick-cancel">取消</button>'+
     '</div></div></div>';
@@ -10979,21 +11033,23 @@ function favoritesHtml(){
 }
 function datedNotesHtml(){
   if(!state.favs.length)
-    return '<section class="card" aria-label="重要日期記事"><h2 style="margin:0 0 6px">重要日期記事</h2><p class="dim" style="margin:0">還沒有重要日期記事。在「月曆」點日期或「排班」點格子記事，就會同步顯示在這裡。</p></section>';
-  return '<section class="card" aria-label="重要日期記事" style="display:flex;flex-direction:column;gap:8px"><h2 style="margin:0 0 2px">重要日期記事</h2>'+
-    '<p class="small dim" style="margin:0 0 4px">照日期排序，與排班格子上的記事相通。</p>'+
-    sortedFavs().map(function(fav){
-      return '<div class="favrow"><button type="button" class="main" data-action="pick" data-date="'+fav.date+'" aria-label="在月曆看 '+prettyDate(fav.date)+'">'+
-        '<b><span class="favstar">★</span> <span class="favtitle">'+(favTitle(fav)?esc(favTitle(fav)):prettyDate(fav.date))+'</span></b>'+
-        '<span class="cdline"><span class="favdate">'+prettyDate(fav.date).split("（")[0]+"（週"+WEEK[weekdayOf(fav.date)]+"）</span>・"+countdownText(fav.date)+'</span></button>'+
-        photoThumbsHtml(dayPhotosOf(fav.date),"")+
-        '<label style="display:block;margin-top:8px;font-weight:700;font-size:16px">主旨</label><div class="noterow" style="margin-top:4px"><input type="text" id="favNote-'+fav.date+'" aria-label="'+fav.date+' 的主旨" data-note="'+fav.date+'" maxlength="100" value="'+esc(favTitle(fav))+'" placeholder="主旨（例：母親節禮盒備貨）" style="font-size:17px;padding:9px">'+
-        voiceBtnHtml("favNote-"+fav.date,"🎤 語音")+
-        '<button type="button" class="savebtn" data-action="save-note" data-date="'+fav.date+'">存主旨</button>'+
-        '<button type="button" class="delbtn" data-action="remove-fav" data-date="'+fav.date+'" aria-label="刪除記事 '+fav.date+'">刪除</button></div>'+
-        voiceStatusHtml("favNote-"+fav.date)+
-        '</div>';
-    }).join("")+'</section>';
+    return '<section class="card" aria-label="重要日期記事"><h2 style="margin:0 0 6px">重要日期記事</h2><p class="dim" style="margin:0">還沒有重要日期記事。在「月曆」點日期、「排班」點格子或用「🎤 語音記事」就會顯示在這裡。</p></section>';
+  var list=sortedFavs();
+  return '<section class="card" aria-label="重要日期記事"><h2 style="margin:0 0 4px">重要日期記事（'+list.length+' 筆）</h2>'+
+    '<div class="dated-list">'+
+    list.map(function(fav){
+      var p=parseYmd(fav.date),phc=dayPhotosOf(fav.date).length;
+      var dtLabel=p[0]+"/"+p[1]+"/"+p[2]+"（週"+WEEK[weekdayOf(fav.date)]+"）";
+      return '<div class="dated-item">'+
+        '<button type="button" class="dated-main" data-action="note-detail" data-date="'+fav.date+'" aria-label="看 '+esc(favTitle(fav)||fav.date)+' 詳情">'+
+        '<span class="dated-title"><span class="favstar">★</span> '+esc(favTitle(fav)||"重要日期")+(phc?' <span class="phototag">📷 '+phc+'</span>':'')+'</span>'+
+        '<span class="dated-meta"><span>'+dtLabel+'</span><span class="cd">'+countdownText(fav.date)+'</span></span>'+
+        '</button>'+
+        '<div class="dated-btns">'+
+        '<button type="button" data-action="edit-fav-title" data-date="'+fav.date+'">編</button>'+
+        '<button type="button" class="del" data-action="remove-fav" data-date="'+fav.date+'" aria-label="刪除記事 '+fav.date+'">刪</button>'+
+        '</div></div>';
+    }).join("")+'</div></section>';
 }
 function backupCardHtml(){
   return '<details class="card" open style="padding:12px"><summary style="cursor:pointer;font-weight:700;font-size:16px">📦 資料搬家、備份與匯出 Google 日曆</summary>'+
