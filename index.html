@@ -809,7 +809,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v104</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><img class="ht-icon" src="icons/icon-192-v3.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v105</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -14051,36 +14051,38 @@ function wxFltLookup(raw){
   });
 }
 function wxFlightCardHtml(){
-  var hist=wxFlt.hist.length?'<div class="wx-pills" style="margin:6px 0 0">'+wxFlt.hist.map(function(c){return '<button type="button" class="wx-pill'+(wxFlt.code===c?" on":"")+'" data-wxflt="pick" data-wxflt-val="'+esc(c)+'" style="padding:3px 10px;font-size:12px">'+esc(c)+'</button>';}).join("")+'</div>':"";
+  var hist=wxFlt.hist.length?'<div class="wx-pills" style="margin:8px 0 0">'+wxFlt.hist.map(function(c){return '<button type="button" class="wx-pill'+(wxFlt.code===c?" on":"")+'" data-wxflt="pick" data-wxflt-val="'+esc(c)+'" style="padding:4px 11px;font-size:12.5px;border-color:rgba(125,211,252,.5)">'+esc(c)+'</button>';}).join("")+'</div>':"";
   var body="";
   if(wxFlt.code){
     var faUrl="https://zh-tw.flightaware.com/live/flight/"+encodeURIComponent(wxFlt.icao);
     var frUrl="https://www.flightradar24.com/data/flights/"+encodeURIComponent(wxFlt.code.toLowerCase());
     var ggUrl="https://www.google.com/search?q="+encodeURIComponent(wxFlt.code+" flight status");
-    var head='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px"><div style="font-weight:800;font-size:15px">✈️ '+esc(wxFlt.code)+(wxFlt.airline?' <span class="dim" style="font-size:13px;font-weight:600">('+esc(wxFlt.airline)+')</span>':'')+'</div>'+(wxFlt.busy?'<span class="small dim">搜尋空中雷達中…</span>':'<button type="button" class="wx-pill" data-wxflt="refresh" style="padding:3px 9px;font-size:12px">↻ 更新位置</button>')+'</div>';
+    var head='<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px"><div style="font-weight:900;font-size:15.5px;color:#fef08a">✈️ '+esc(wxFlt.code)+(wxFlt.airline?' <span style="font-size:13px;font-weight:700;color:#bae6fd">('+esc(wxFlt.airline)+')</span>':'')+'</div>'+(wxFlt.busy?'<span class="small" style="color:#fde68a">搜尋空中雷達中…</span>':'<button type="button" class="wx-pill" data-wxflt="refresh" style="padding:4px 10px;font-size:12px;border-color:rgba(250,204,21,.6);color:#fef08a">↻ 更新位置</button>')+'</div>';
     var radar="";
     if(wxFlt.ac){
       var ac=wxFlt.ac,altFt=ac.alt_baro==="ground"?0:Math.round(Number(ac.alt_baro)||0),altM=Math.round(altFt*0.3048);
       var spdKmh=typeof ac.gs==="number"?Math.round(ac.gs*1.852):null;
       var trend=ac.alt_baro==="ground"?"地面滑行中":(ac.baro_rate>250?"爬升中 ↗":ac.baro_rate<-250?"下降中 ↘":"巡航飛行中 ✈");
-      radar='<div style="margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(34,197,94,.14);border:1px solid rgba(74,222,128,.4);font-size:13px;line-height:1.6">'+
+      radar='<div style="margin-top:8px;padding:9px 11px;border-radius:11px;background:rgba(22,163,74,.22);border:1.5px solid rgba(74,222,128,.65);font-size:13.5px;line-height:1.6">'+
         '<b style="color:#86efac">🟢 正在飛行中（'+trend+'）</b><br>'+
         '高度：<b>'+altFt.toLocaleString()+' ft</b>（約 '+altM.toLocaleString()+' 公尺）'+
         (spdKmh!=null?'｜時速：<b>'+spdKmh+' km/h</b>':'')+
         (ac.t?'<br>機型：<b>'+esc(ac.t)+'</b>':'')+(ac.r?'｜機身編號：<b>'+esc(ac.r)+'</b>':'')+
         '</div>'+wxFltMapHtml(ac,wxFlt.code);
     }else if(!wxFlt.busy){
-      radar='<p class="small dim" style="margin:6px 0 0;line-height:1.5">目前空中雷達未偵測到 <b>'+esc(wxFlt.code)+'</b>（可能尚未起飛、已降落，或正在無雷達訊號海域）。可點下方直接查看時刻表、登機門與延誤狀態：</p>';
+      radar='<p class="small" style="margin:8px 0 0;line-height:1.55;color:#e0f2fe">目前空中雷達未偵測到 <b style="color:#fef08a">'+esc(wxFlt.code)+'</b>（尚未起飛、已降落或無訊號海域），請點下方看時刻表、登機門與延誤狀態：</p>';
     }
-    var links='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">'+
-      '<a class="wx-pill" href="'+faUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:5px 11px;font-size:12.5px">↗ FlightAware 航跡</a>'+
-      '<a class="wx-pill" href="'+frUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:5px 11px;font-size:12.5px">↗ Flightradar24</a>'+
-      '<a class="wx-pill" href="'+ggUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:5px 11px;font-size:12.5px">↗ Google 時刻／登機門</a></div>';
+    var links='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px">'+
+      '<a class="wx-pill" href="'+faUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 12px;font-size:12.5px;background:rgba(56,189,248,.22);border-color:#38bdf8;color:#e0f2fe;font-weight:800">↗ FlightAware 航跡</a>'+
+      '<a class="wx-pill" href="'+frUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 12px;font-size:12.5px;background:rgba(250,204,21,.22);border-color:#facc15;color:#fef08a;font-weight:800">↗ Flightradar24</a>'+
+      '<a class="wx-pill" href="'+ggUrl+'" target="_blank" rel="noopener" style="text-decoration:none;padding:6px 12px;font-size:12.5px;background:rgba(52,211,153,.22);border-color:#34d399;color:#d1fae5;font-weight:800">↗ Google 登機門／延誤</a></div>';
     body=head+radar+links;
   }
-  return '<section class="wx-card"><div class="wx-subhead"><h3>🛫 航班即時追蹤</h3><span class="small dim">輸入班號查即時雷達與狀態</span></div>'+
-    '<form id="wxFltForm" style="display:flex;gap:6px;margin-top:4px"><input type="text" id="wxFltInput" value="'+esc(wxFlt.q)+'" placeholder="例：BR198、CI100、JX800、IT200" autocomplete="off" style="flex:1;min-width:0;font-size:14.5px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#f4f6fb;outline:none;text-transform:uppercase"><button type="submit" class="wx-pill on" style="padding:7px 14px;font-size:13.5px">追蹤</button></form>'+
-    hist+body+'</section>';
+  var loc=wxState.loc||{lat:25.0777,lon:121.2328};
+  var globeHtml=wxFlt.globe?'<div style="margin-top:10px;border-radius:12px;overflow:hidden;border:1.5px solid rgba(56,189,248,.55);background:#0f172a"><iframe src="https://globe.adsb.lol/?lat='+loc.lat+'&lon='+loc.lon+'&zoom=7" title="即時天空航機雷達" style="width:100%;height:340px;border:0;display:block" loading="lazy"></iframe></div>':"";
+  return '<section class="wx-card" style="background:linear-gradient(155deg,rgba(14,116,144,.34),rgba(30,58,138,.3));border:1.5px solid rgba(56,189,248,.62);box-shadow:0 6px 20px rgba(14,165,233,.16)"><div class="wx-subhead"><h3 style="color:#fef08a;font-size:16.5px">🛫 航班即時追蹤</h3><button type="button" class="wx-pill" data-wxflt="globe" style="padding:4px 10px;font-size:12px;background:'+(wxFlt.globe?"#38bdf8":"rgba(56,189,248,.22)")+';border-color:#38bdf8;color:'+(wxFlt.globe?"#0f172a":"#e0f2fe")+';font-weight:800">'+(wxFlt.globe?"收合天空雷達":"🗺️ 滿天航機雷達")+'</button></div>'+
+    '<form id="wxFltForm" style="display:flex;gap:6px;margin-top:6px"><input type="text" id="wxFltInput" value="'+esc(wxFlt.q)+'" placeholder="輸入班號：BR198、CI100、JX800、IT200" autocomplete="off" style="flex:1;min-width:0;font-size:15px;font-weight:700;padding:8px 13px;border-radius:999px;border:1.5px solid rgba(125,211,252,.7);background:rgba(15,23,42,.58);color:#ffffff;outline:none;text-transform:uppercase"><button type="submit" class="wx-pill" style="padding:8px 16px;font-size:14px;font-weight:900;background:#facc15;border-color:#fde047;color:#111827">追蹤</button></form>'+
+    hist+body+globeHtml+'</section>';
 }
 document.addEventListener("submit",function(e){
   if(!e.target||e.target.id!=="wxFltForm")return;
@@ -14093,6 +14095,7 @@ document.addEventListener("click",function(e){
   var a=b.getAttribute("data-wxflt"),v=b.getAttribute("data-wxflt-val");
   if(a==="pick"&&v)wxFltLookup(v);
   else if(a==="refresh"&&wxFlt.code)wxFltLookup(wxFlt.code);
+  else if(a==="globe"){wxFlt.globe=!wxFlt.globe;render();}
 });
 function weatherTabHtml(){
   if(wxTy.page)return wxTyPageHtml();
