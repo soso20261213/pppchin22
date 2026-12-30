@@ -916,7 +916,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v127</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v128</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10936,6 +10936,14 @@ function runVoiceSearch(raw){
     notesRes.push({kind:"note",id:n.id,date:nd||n.created||"",text:n.text});
   });
   notesRes.sort(function(a,b){return (a.date||"")>(b.date||"")?-1:(a.date||"")<(b.date||"")?1:0;});
+  var recurShown=0;
+  notesRes=notesRes.filter(function(it){
+    var txt=it.text||"";
+    var isRecur=!!((typeof parseRepeatRule==="function"&&parseRepeatRule(txt))||(typeof isBirthdayText==="function"&&isBirthdayText(txt)));
+    if(!isRecur)return true;
+    if(recurShown>=2)return false;
+    recurShown++;return true;
+  });
   return{parsed:parsed,hasCond:true,notes:notesRes};
 }
 function voiceSearchResultsHtml(vs){
