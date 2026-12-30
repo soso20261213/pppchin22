@@ -825,7 +825,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
  .wx-side .wx-flight-card h3{font-size:15px;white-space:nowrap}
 }
 </style>
-<meta name="app-version" content="v60">
+<meta name="app-version" content="v61">
 </head>
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
@@ -917,7 +917,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v138</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v139</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10810,12 +10810,12 @@ function noteDetailSheetHtml(){
   if(db.solar.length){gcalDate=nextSolarDateForMD(db.solar[0].m,db.solar[0].d);gcalTitle=db.label+"（國曆 "+db.solar[0].m+"/"+db.solar[0].d+"）";}
   var dRrule=(dSolarRecur||db.solar.length>0)?"FREQ=YEARLY":(dRep?dRep.rrule:"");
   var gcalUrl=gcalAllDayUrl(gcalDate,gcalTitle,body||"",dRrule);
-  var dItems=dayItems(daySegs(date)),multi=dItems.items.length>1;
-  var dRows=!multi?"":dItems.items.map(function(x){
-    var ib=parseBirthdayRules(x,date),ir=ib.isBirthday?null:(parseRepeatRule(x)||dItems.rule),id=date,it=x;
+  var dCards=dayCards(date),multi=dCards.length>1;
+  var dRows=!multi?"":dCards.map(function(x){
+    var ib=parseBirthdayRules(x,date),ir=ib.isBirthday?null:parseRepeatRule(x),id=date,it=String(x||"").split("\n")[0].trim()||x;
     if(ib.solar.length){id=nextSolarDateForMD(ib.solar[0].m,ib.solar[0].d);it=ib.label+"（國曆 "+ib.solar[0].m+"/"+ib.solar[0].d+"）";}
     var link=ib.isBirthday&&!ib.solar.length?"":'<div class="notebtns"><a href="'+esc(gcalAllDayUrl(id,it,x,ib.solar.length?"FREQ=YEARLY":(ir?ir.rrule:"")))+'" target="_blank" rel="noopener" style="text-decoration:none;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:17px">📅 加到 Google 日曆</a></div>';
-    return '<div class="daynoterow"><p>'+esc(x)+'</p>'+link+'</div>';
+    return '<div class="daynoterow"><p>'+esc(x).replace(/\n/g,"<br>")+'</p>'+link+'</div>';
   }).join("");
   var dBtnLabel=(dSolarRecur||db.solar.length>0)?'📅 加到 Google 日曆（每年循環）':(dRep?'📅 加到 Google 日曆（'+dRep.label+'）':'📅 加到 Google 日曆');
   return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="記事詳情" data-backdrop="note-detail-close"><div class="favsheet">'+
@@ -12027,27 +12027,27 @@ function todoHtml(limit){
   return "";
 }
 function schedRemindList(){
-  var list=upcomingFestivals().slice();
-  list.forEach(function(f){if(f.kind==="fav")f.photoCount=dayPhotosOf(f.date).length;});
-  Object.keys((state.sched&&state.sched.dayNotes)||{}).forEach(function(date){
-    if(diffDays(TODAY,date)<0)return;
-    var favSegs=noteSegs(favNoteOf(date));
-    var extra=noteSegs(dayNoteOf(date)).filter(function(x){
-      return x!=="收藏的日子"&&favSegs.indexOf(x)<0;
-    });
-    if(extra.length)list.push({date:date,name:extra.join("；"),kind:"note",tag:"記事",photoCount:dayPhotosOf(date).length});
+  var list=upcomingFestivals().filter(function(f){return f.kind!=="fav";});
+  var daySet={};
+  (state.favs||[]).forEach(function(f){if(f&&f.date&&diffDays(TODAY,f.date)>=0)daySet[f.date]=1;});
+  Object.keys((state.sched&&state.sched.dayNotes)||{}).forEach(function(d){if(diffDays(TODAY,d)>=0)daySet[d]=1;});
+  Object.keys(daySet).forEach(function(date){
+    var pc=dayPhotosOf(date).length,cards=dayCards(date);
+    if(cards.length){
+      cards.forEach(function(card){
+        var head=String(card||"").split("\n")[0].trim();
+        if(!head||head==="---")return;
+        list.push({date:date,name:head,kind:"note",tag:"記事",photoCount:pc});
+      });
+    }else if((state.favs||[]).some(function(f){return f&&f.date===date;})){
+      list.push({date:date,name:"收藏的日子",kind:"fav",tag:"記事",photoCount:pc});
+    }
   });
   Object.keys((state.sched&&state.sched.dayPhotos)||{}).forEach(function(date){
     if(diffDays(TODAY,date)<0)return;
     var pc=dayPhotosOf(date).length;
     if(pc&&!favNoteOf(date)&&!dayNoteOf(date))list.push({date:date,name:"📷 照片記事",kind:"note",tag:"記事",photoCount:pc});
   });
-  list=list.reduce(function(o,f){
-    var its=(f.kind==="fav"||f.kind==="note")&&/[；;\n]/.test(f.name)?dayItems(noteSegs(f.name)).items:null;
-    if(!its||its.length<2)o.push(f);
-    else its.forEach(function(x){var c={};Object.keys(f).forEach(function(k){c[k]=f[k];});c.name=x;o.push(c);});
-    return o;
-  },[]);
   var extras=pastRecurring();
   (state.notes||[]).forEach(function(n){
     var npc=Array.isArray(n&&n.photos)?n.photos.length:0;
