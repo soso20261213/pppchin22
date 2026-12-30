@@ -825,7 +825,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
  .wx-side .wx-flight-card h3{font-size:15px;white-space:nowrap}
 }
 </style>
-<meta name="app-version" content="v58">
+<meta name="app-version" content="v59">
 </head>
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
@@ -917,7 +917,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v136</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v137</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -11012,14 +11012,76 @@ function runVoiceSearch(raw){
   });
   return{parsed:parsed,hasCond:true,loose:looseUsed,notes:notesRes};
 }
+function vsExtractRelevantText(text,terms,loose){
+  var raw=String(text||"").replace(/\r\n?/g,"\n");
+  if(!terms||!terms.length)return{text:raw,trimmed:false};
+  var lines=raw.split("\n");
+  if(lines.length<=3)return{text:raw,trimmed:false};
+  function isDataLine(s){
+    var t=s.trim();
+    return !!t&&(/\d/.test(t)||/[：:]/.test(t)||/https?:|@/i.test(t)||t.length>18);
+  }
+  function isHeadingLine(s){
+    var t=s.trim();
+    if(!t||t.length<2||t.length>16)return false;
+    var core=t.replace(/[：:]$/,"");
+    if(!core||/\d/.test(core)||/[。，、；！？：:,;/\\]/.test(core)||/https?:|@/i.test(core))return false;
+    return true;
+  }
+  var blocks=[],cur=[];
+  for(var i=0;i<lines.length;i++){
+    var ln=lines[i],tr=ln.trim();
+    if(!tr||/^[-=_─━—＊*]{3,}$/.test(tr)){
+      if(cur.length){blocks.push(cur.join("\n"));cur=[];}
+      continue;
+    }
+    if(cur.length&&isHeadingLine(ln)){
+      var prev=cur[cur.length-1],next=(i+1<lines.length)?lines[i+1]:"";
+      if(isDataLine(prev)||isDataLine(next)){
+        blocks.push(cur.join("\n"));cur=[ln];continue;
+      }
+    }
+    cur.push(ln);
+  }
+  if(cur.length)blocks.push(cur.join("\n"));
+  var termGroups=terms.map(vsTermVariants);
+  if(blocks.length>1){
+    var matched=blocks.filter(function(b){return vsMatchesTerms(vsNorm(b),termGroups,loose);});
+    if(matched.length>0&&matched.length<blocks.length){
+      return{text:matched.join("\n────────\n"),trimmed:true};
+    }
+  }
+  if(lines.length>12){
+    var hitIdx=[];
+    for(var j=0;j<lines.length;j++){
+      if(vsMatchesTerms(vsNorm(lines[j]),termGroups,loose))hitIdx.push(j);
+    }
+    if(hitIdx.length>0&&hitIdx.indexOf(0)<0&&hitIdx.length<lines.length){
+      var keep={};
+      hitIdx.forEach(function(idx){
+        if(idx>0)keep[idx-1]=1;
+        keep[idx]=1;
+        if(idx+1<lines.length)keep[idx+1]=1;
+      });
+      var out=[],last=-2;
+      Object.keys(keep).map(Number).sort(function(a,b){return a-b;}).forEach(function(idx){
+        if(last>=0&&idx>last+1)out.push("……");
+        out.push(lines[idx]);last=idx;
+      });
+      if(out.length<lines.length)return{text:out.join("\n"),trimmed:true};
+    }
+  }
+  return{text:raw,trimmed:false};
+}
 function voiceSearchResultsHtml(vs){
   var res=runVoiceSearch(vs.q);
   if(!res.hasCond)return "";
   if(!res.notes.length)return '<p class="dim" style="margin:10px 0 4px;font-size:16px">找不到符合「<b>'+esc(vs.q)+'</b>」的記事。</p>';
   var html='<div class="vs-sec-h"><span>記事 '+res.notes.length+' 筆</span></div><div class="vs-list">'+res.notes.slice(0,50).map(function(n){
     var isDay=n.kind==="day";
+    var ex=vsExtractRelevantText(n.text,res.parsed.terms,res.loose);
     return '<div class="vs-item"><div class="vs-item-top"><span class="vs-item-meta">'+(isDay?'📅 '+prettyDate(n.date):'📝 記事'+(n.date?'・'+esc(n.date):''))+'</span></div>'+
-      '<div class="vs-item-txt">'+vsHighlight(n.text,res.parsed.terms,res.loose).replace(/\n/g,"<br>")+'</div>'+
+      '<div class="vs-item-txt">'+vsHighlight(ex.text,res.parsed.terms,res.loose).replace(/\n/g,"<br>")+(ex.trimmed?'<div class="small dim" style="margin-top:6px">（僅顯示相關段落，點「查看／編輯」可看全文）</div>':'')+'</div>'+
       '<div class="vs-item-btns">'+(isDay?'<button type="button" data-action="vs-open-note" data-date="'+esc(n.date)+'">👁 查看／編輯</button><button type="button" data-action="vs-jump-date" data-date="'+esc(n.date)+'">📅 跳到這天</button>':'<button type="button" data-action="vs-open-note" data-value="'+esc(n.id)+'">👁 查看／編輯</button>')+'</div></div>';
   }).join("")+(res.notes.length>50?'<p class="small dim" style="margin:4px 0 0">僅顯示最新 50 筆，共 '+res.notes.length+' 筆。</p>':'')+'</div>';
   return html;
