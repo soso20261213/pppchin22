@@ -916,7 +916,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v125</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v126</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -11009,12 +11009,11 @@ function voiceQuickSheetHtml(){
     '<label style="margin-top:12px">📎 附件照片（拍照上傳或選相簿，電腦可 Ctrl+V 貼圖）</label>'+
     '<div class="notebtns" style="margin-top:6px">'+photoPickerBtnsHtml("quick")+'</div>'+
     photoBusyHintHtml("quick")+photoThumbsHtml(vq.photos,"quick")+
-    '<label for="voiceQuickDate">存到哪一天？（不選＝存進記事欄）</label>'+
-    '<input type="date" id="voiceQuickDate" value="'+esc(vq.date||"")+'">'+
+    '<label for="voiceQuickDate">存到哪一天？（未指定一律存今天）</label>'+
+    '<input type="date" id="voiceQuickDate" value="'+esc(vq.date||TODAY)+'">'+
     '<label for="voiceQuickEnd">到期日（沒有就留空；有填，兩天都會顯示這則）</label>'+
     '<input type="date" id="voiceQuickEnd" value="'+esc(vq.end||"")+'">'+
     '<div class="vq-chips">'+
-    '<button type="button" data-action="voice-quick-date" data-date="">不指定（記事欄）</button>'+
     '<button type="button" data-action="voice-quick-date" data-date="'+TODAY+'">今天</button>'+
     '<button type="button" data-action="voice-quick-date" data-date="'+tmr+'">明天</button>'+
     '</div>'+
@@ -11888,18 +11887,7 @@ function todoList(){
 }
 function noteDone(n,seg){return Array.isArray(n.done)&&n.done.indexOf(seg)>=0;}
 function todoHtml(limit){
-  var list=todoList();
-  if(!list.length)return "";
-  var shown=(limit&&!state.todoOpen)?list.slice(0,limit):list;
-  return '<section class="todobox" aria-label="待辦"><div class="remindhead"><b>待辦（'+list.length+'）</b></div>'+
-    shown.map(function(t){
-      if(t.fix)return '<div class="todorow fix"><button type="button" class="todotext" data-action="open-sched-day" data-date="'+t.date+'"><b>'+esc(t.name)+'</b><small>寫在 '+t.date.replace(/-/g,"/")+'，少了農曆幾月幾日，點這裡補上（例：農曆12月26日）</small></button></div>';
-      return '<div class="todorow"><button type="button" class="todocheck" data-action="todo-done" data-value="'+esc(t.noteId)+'" data-seg="'+esc(t.name)+'" aria-label="完成：'+esc(t.name)+'"></button>'+
-        '<button type="button" class="todotext" data-action="note-detail" data-value="'+esc(t.noteId)+'"><b>'+esc(t.name)+'</b>'+(t.photoCount?' <span class="phototag">📷 '+t.photoCount+'</span>':'')+
-        (t.late?'<small>'+t.late.replace(/-/g,"/")+' 已過</small>':'')+'</button></div>';
-    }).join("")+
-    (limit&&list.length>limit?'<div class="festmore"><button type="button" class="festtoggle" data-action="toggle-todo" aria-expanded="'+(!!state.todoOpen)+'">'+(state.todoOpen?"收合 ▴":"還有 "+(list.length-limit)+" 件 ▾")+'</button></div>':"")+
-    '</section>';
+  return "";
 }
 function schedRemindList(){
   var list=upcomingFestivals().slice();
@@ -14837,7 +14825,7 @@ document.addEventListener("click",function(e){
     render();scrollPageTop();return;
   }
   if(a==="voice-quick-open"){
-    state.voiceQuick={text:"",date:"",photos:[]};
+    state.voiceQuick={text:"",date:TODAY,photos:[],manualDate:false};
     state.notice="";
     render();
     var mbtn=document.getElementById("voiceQuickMicBtn");
@@ -14846,8 +14834,8 @@ document.addEventListener("click",function(e){
   }
   if(a==="voice-quick-date"){
     var qd=document.getElementById("voiceQuickDate");
-    if(qd)qd.value=date||"";
-    if(state.voiceQuick){state.voiceQuick.date=date||"";state.voiceQuick.manualDate=true;}
+    if(qd)qd.value=date||TODAY;
+    if(state.voiceQuick){state.voiceQuick.date=date||TODAY;state.voiceQuick.manualDate=true;}
     return;
   }
   if(a==="voice-quick-cancel"){state.voiceQuick=null;render();return;}
@@ -14860,29 +14848,21 @@ document.addEventListener("click",function(e){
     var qei=document.getElementById("voiceQuickEnd"),qend=qei?qei.value.trim():"",qdue=false,vqs=state.voiceQuick||{};
     var infoQ=qtxt?parseNoteDates(qtxt):null;
     if(infoQ){
-      if(!qdate&&!vqs.manualDate)qdate=infoQ.date;
+      if(!vqs.manualDate)qdate=infoQ.date;
       if(!qend&&!vqs.manualEnd&&infoQ.end&&qdate&&infoQ.end>qdate)qend=infoQ.end;
       if(qdate===infoQ.date){qtxt=infoQ.text;qdue=infoQ.due;}
     }
     if(qtxt&&!noteIsBirthday(qtxt))qtxt=spokenYears(qtxt);
     if(!qdate&&qend){qdate=qend;qend="";qdue=true;}
+    if(!qdate||!/^\d{4}-\d{2}-\d{2}$/.test(qdate))qdate=TODAY;
     if(qend&&qend<qdate){setVoiceStatus("voiceQuickInput","到期日比開始那天還早，請改一下日期。",true);return;}
     if(qend===qdate||noteIsBirthday(qtxt))qend="";
     var qphotos=(state.voiceQuick&&Array.isArray(state.voiceQuick.photos))?state.voiceQuick.photos.slice():[];
     if(!qtxt&&!qphotos.length){setVoiceStatus("voiceQuickInput","記事是空的，請先按 🎤 講話、拍照或輸入內容。",true);return;}
-    if(qdate&&/^\d{4}-\d{2}-\d{2}$/.test(qdate)){
-      saveSpokenNote({date:qdate,end:qend,due:qdue,text:qtxt},qphotos);
-      state.voiceQuick=null;
-      state.notice="快速記事已存入 "+prettyDate(qdate)+(qend?"，到期日 "+prettyDate(qend)+" 也會顯示":"")+"（排班與收藏已同步）！";
-      render();
-    }else{
-      var nowV=new Date();
-      state.notes.unshift({id:String(Date.now()),text:qtxt||"📷 照片記事",created:nowV.getFullYear()+"/"+(nowV.getMonth()+1)+"/"+nowV.getDate(),photos:qphotos});
-      saveNotes();
-      state.voiceQuick=null;
-      state.notice="快速記事已存入「記事欄」，會列在待辦或提醒裡！";
-      render();
-    }
+    saveSpokenNote({date:qdate,end:qend,due:qdue,text:qtxt},qphotos);
+    state.voiceQuick=null;
+    state.notice="快速記事已存入 "+prettyDate(qdate)+(qend?"，到期日 "+prettyDate(qend)+" 也會顯示":"")+"（排班與收藏已同步）！";
+    render();
     return;
   }
   if(a==="tab"){state.tab=val;state.notice="";state.schedPeopleOpen=false;state.schedCompanyOpen=false;state.schedHelpOpen=false;state.schedStatsOpen=false;state.sourceOpen=false;state.festOpen=false;state.schedRemindOpen=false;state.marrySourceOpen=false;state.calNoteOpen=false;state.finderSourceOpen=false;state.zodiacNoteOpen=false;state.zodiacDetailSourceOpen=false;state.homeFavNoteOpen=false;state.favNoteOpen=false;state.favYiJiOpen={};state.notesNoteOpen=false;state.schedMonthNoteOpen=false;state.schedFormNoteOpen=false;state.ageOpen=false;state.relExplainOpen=false;state.dayYiJiOpen=false;render();if(val==="schedule")scrollPageTop();}
