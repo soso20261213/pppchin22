@@ -922,7 +922,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v144</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v145</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10001,8 +10001,11 @@ function spanLabel(a,b){var x=parseYmd(a),y=parseYmd(b);return x[1]+"/"+x[2]+"-"
 function saveSpokenNote(info,photos){
   if(!state.sched.dayNotes)state.sched.dayNotes={};
   var put=function(date,txt){
-    if(!txt)return;var pv=state.sched.dayNotes[date]||"";if(noteSegs(pv).indexOf(txt)>=0)return;
-    var mg=pv?pv+"\n"+txt:txt;state.sched.dayNotes[date]=mg;syncNoteToFav(date,mg);
+    var clean=dayCardText(txt);if(!clean)return;
+    var cards=dayCards(date);
+    if(cards.indexOf(clean)>=0)return;
+    cards.push(clean);
+    commitDaySegs(date,cards);
   };
   var txt=info.end?spanLabel(info.date,info.end)+" "+(info.text||"📷 照片記事"):info.text;
   put(info.date,txt);if(info.end)put(info.end,txt);
@@ -12365,10 +12368,6 @@ function dayCardText(t){
 function splitLegacyDayCards(raw){
   var s=String(raw||"").replace(/\r\n?/g,"\n").trim();
   if(!s)return[];
-  if(/(?:^|\n)---(?:\n|$)/.test(s)){
-    return s.split(/\n---\n/).map(function(c){return c.trim();}).filter(function(c){return c&&c!=="收藏的日子";});
-  }
-  var lines=s.split("\n");
   function isDataLine(l){var t=l.trim();return !!t&&(/\d/.test(t)||/[：:]/.test(t)||/https?:|@/i.test(t)||t.length>18);}
   function isHeadingLine(l){
     var t=l.trim();if(!t||t.length<2||t.length>16)return false;
@@ -12376,19 +12375,33 @@ function splitLegacyDayCards(raw){
     if(!core||/\d/.test(core)||/[。，、；！？：:,;/\\]/.test(core)||/https?:|@/i.test(core))return false;
     return true;
   }
-  var blocks=[],cur=[];
-  for(var i=0;i<lines.length;i++){
-    var ln=lines[i],tr=ln.trim();
-    if(!tr||/^[-=_─━—＊*]{3,}$/.test(tr)){if(cur.length){blocks.push(cur.join("\n"));cur=[];}continue;}
-    if(cur.length&&isHeadingLine(ln)){
-      var prev=cur[cur.length-1],next=(i+1<lines.length)?lines[i+1]:"";
-      if(isDataLine(prev)||isDataLine(next)){blocks.push(cur.join("\n"));cur=[ln];continue;}
+  function splitChunkBlocks(chunk){
+    var lines=chunk.split("\n"),blocks=[],cur=[];
+    for(var i=0;i<lines.length;i++){
+      var ln=lines[i],tr=ln.trim();
+      if(!tr||/^[-=_─━—＊*]{3,}$/.test(tr)){if(cur.length){blocks.push(cur.join("\n"));cur=[];}continue;}
+      if(cur.length&&isHeadingLine(ln)){
+        var prev=cur[cur.length-1],next=(i+1<lines.length)?lines[i+1]:"";
+        if(isDataLine(prev)||isDataLine(next)){blocks.push(cur.join("\n"));cur=[ln];continue;}
+      }
+      cur.push(ln);
     }
-    cur.push(ln);
+    if(cur.length)blocks.push(cur.join("\n"));
+    return blocks.filter(function(c){return c&&c!=="收藏的日子";});
   }
-  if(cur.length)blocks.push(cur.join("\n"));
-  if(blocks.length>1)return blocks.filter(function(c){return c&&c!=="收藏的日子";});
-  var nonEmpty=lines.map(function(l){return l.trim();}).filter(function(l){return l&&l!=="收藏的日子";});
+  if(/(?:^|\n)---(?:\n|$)/.test(s)){
+    var out=[];
+    s.split(/\n---\n/).forEach(function(c){
+      var t=c.trim();if(!t||t==="收藏的日子")return;
+      var bs=splitChunkBlocks(t);
+      if(bs.length>1)bs.forEach(function(b){out.push(b);});
+      else out.push(t);
+    });
+    return out;
+  }
+  var blocks=splitChunkBlocks(s);
+  if(blocks.length>1)return blocks;
+  var nonEmpty=s.split("\n").map(function(l){return l.trim();}).filter(function(l){return l&&l!=="收藏的日子";});
   if(nonEmpty.length>1&&isHeadingLine(nonEmpty[0])&&nonEmpty.slice(1).some(isDataLine))return[nonEmpty.join("\n")];
   return nonEmpty;
 }
