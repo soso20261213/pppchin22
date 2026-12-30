@@ -917,7 +917,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v130</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v131</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10856,8 +10856,49 @@ function vsTermVariants(t){
   var cn=vsCnNumToDigits(st||base);if(cn&&arr.indexOf(cn)<0)arr.push(cn);
   return arr;
 }
-function vsMatchesTerms(hay,termGroups){
-  for(var i=0;i<termGroups.length;i++){var grp=termGroups[i],hit=false;for(var j=0;j<grp.length;j++){if(grp[j]&&hay.indexOf(grp[j])>=0){hit=true;break;}}if(!hit)return false;}
+var VS_PY_COL=null,VS_PY_ANCHORS=null,VS_PY_CACHE={};
+(function(){
+  try{
+    if(typeof Intl==="undefined"||!Intl.Collator)return;
+    var col=new Intl.Collator("zh-u-co-pinyin");
+    var raw="a阿 ai哀 an安 ang骯 ao凹 ba八 bai掰 ban班 bang邦 bao包 bei悲 ben奔 beng崩 bi逼 bian邊 biao標 bie憋 bin賓 bing冰 bo波 bu逋 ca擦 cai猜 can餐 cang倉 cao操 ce冊 cen岑 ceng曾 cha叉 chai拆 chan攙 chang昌 chao超 che車 chen嗔 cheng稱 chi吃 chong充 chou抽 chu出 chua歘 chuai揣 chuan川 chuang窗 chui吹 chun春 chuo戳 ci疵 cong聰 cou湊 cu粗 cuan汆 cui催 cun村 cuo搓 da搭 dai呆 dan單 dang當 dao刀 de德 den扽 deng登 di低 dia嗲 dian顛 diao雕 die爹 ding丁 diu丟 dong東 dou都 du督 duan端 dui堆 dun敦 duo多 e鵝 ei誒 en恩 eng鞥 er兒 fa發 fan番 fang方 fei飛 fen分 feng風 fou否 fu夫 ga噶 gai該 gan干 gang剛 gao高 ge哥 gei給 gen根 geng更 gong工 gou勾 gu姑 gua瓜 guai乖 guan關 guang光 gui規 gun滾 guo鍋 ha哈 hai嗨 han酣 hang夯 hao蒿 he喝 hei黑 hen痕 heng亨 hong轟 hou猴 hu呼 hua花 huai懷 huan歡 huang荒 hui灰 hun昏 huo豁 ji几 jia加 jian尖 jiang江 jiao交 jie階 jin巾 jing京 jiong窘 jiu究 ju居 juan捐 jue決 jun君 ka咖 kai開 kan刊 kang康 kao尻 ke科 kei剋 ken肯 keng坑 kong空 kou摳 ku枯 kua誇 kuai快 kuan寬 kuang框 kui虧 kun昆 kuo擴 la拉 lai來 lan蘭 lang狼 lao撈 le樂 lei雷 leng稜 li哩 lia倆 lian連 liang良 liao撩 lie列 lin林 ling靈 liu溜 long龍 lou樓 lu嚕 lv驢 luan巒 lue略 lun倫 luo囉 ma媽 mai埋 man蠻 mang忙 mao貓 me麼 mei眉 men悶 meng蒙 mi咪 mian棉 miao喵 mie咩 min民 ming明 miu謬 mo摸 mou謀 mu母 na拿 nai奶 nan男 nang囊 nao撓 ne呢 nei內 nen嫩 neng能 ni妮 nian拈 niang娘 niao鳥 nie捏 nin您 ning寧 niu牛 nong農 nou獳 nu奴 nv女 nuan暖 nue虐 nuo挪 o喔 ou歐 pa趴 pai拍 pan攀 pang乓 pao拋 pei胚 pen噴 peng烹 pi批 pian偏 piao飄 pie撇 pin拼 ping平 po坡 pou剖 pu撲 qi七 qia掐 qian千 qiang槍 qiao敲 qie切 qin親 qing青 qiong窮 qiu秋 qu區 quan圈 que缺 qun群 ran然 rang嚷 rao饒 re惹 ren人 reng扔 ri日 rong容 rou柔 ru如 ruan軟 rui瑞 run潤 ruo若 sa撒 sai塞 san三 sang桑 sao騷 se色 sen森 seng僧 sha沙 shai篩 shan山 shang商 shao燒 she奢 shen申 sheng生 shi師 shou收 shu書 shua刷 shuai衰 shuan栓 shuang雙 shui誰 shun吮 shuo說 si司 song松 sou搜 su蘇 suan酸 sui雖 sun孫 suo縮 ta他 tai胎 tan貪 tang湯 tao掏 te特 teng疼 ti梯 tian天 tiao挑 tie貼 ting廳 tong通 tou偷 tu突 tuan湍 tui推 tun吞 tuo拖 wa挖 wai歪 wan彎 wang汪 wei威 wen溫 weng翁 wo窩 wu烏 xi西 xia蝦 xian仙 xiang香 xiao消 xie些 xin心 xing星 xiong兄 xiu休 xu虛 xuan宣 xue靴 xun勳 ya丫 yan煙 yang央 yao腰 ye耶 yi一 yin音 ying英 yo喲 yong擁 you優 yu淤 yuan冤 yue約 yun暈 za匝 zai災 zan簪 zang贓 zao遭 ze則 zei賊 zen怎 zeng增 zha扎 zhai齋 zhan占 zhang張 zhao招 zhe遮 zhei這 zhen真 zheng爭 zhi知 zhong中 zhou周 zhu朱 zhua抓 zhuai拽 zhuan專 zhuang裝 zhui追 zhun諄 zhuo桌 zi資 zong宗 zou鄒 zu租 zuan鑽 zui嘴 zun尊 zuo作";
+    VS_PY_COL=col;
+    VS_PY_ANCHORS=raw.split(" ").map(function(x){return [x.slice(0,-1),x.slice(-1)];}).sort(function(a,b){return col.compare(a[1],b[1]);});
+  }catch(e){}
+})();
+function vsCharPy(ch){
+  if(!VS_PY_COL||!VS_PY_ANCHORS)return "";
+  if(VS_PY_CACHE[ch]!==undefined)return VS_PY_CACHE[ch];
+  var lo=0,hi=VS_PY_ANCHORS.length-1,res="";
+  while(lo<=hi){var mid=(lo+hi)>>1,c=VS_PY_COL.compare(ch,VS_PY_ANCHORS[mid][1]);if(c>=0){res=VS_PY_ANCHORS[mid][0];lo=mid+1;}else hi=mid-1;}
+  return (VS_PY_CACHE[ch]=res);
+}
+function vsFuzzy1(py){if(!py)return "";return py.replace(/^(z|c|s)h/,"$1").replace(/^n/,"l").replace(/(a|e|i)ng$/,"$1n");}
+function vsFuzzy2(py){if(!py)return "";return vsFuzzy1(py).replace(/^f/,"h").replace(/^hu(a|an|ai)/,"h$1").replace(/^r/,"l").replace(/^k/,"g").replace(/^t/,"d").replace(/^p/,"b").replace(/^q/,"j").replace(/uo$/,"o").replace(/iu$/,"ou").replace(/ui$/,"ei").replace(/ie$/,"e").replace(/^lv$/,"lu");}
+function vsToPhonetic(str,fn){
+  if(!VS_PY_COL)return "";
+  var s=String(str||""),out="",buf="";
+  for(var i=0;i<s.length;i++){var ch=s[i];if(/[\u4e00-\u9fff]/.test(ch)){if(buf){out+="|"+buf;buf="";}out+="|"+fn(vsCharPy(ch));}else if(/[a-z0-9]/i.test(ch)){buf+=ch.toLowerCase();}else if(buf){out+="|"+buf;buf="";}}
+  if(buf)out+="|"+buf;
+  return out+"|";
+}
+function vsMatchesTerms(hay,termGroups,loose){
+  var phHay=null;
+  for(var i=0;i<termGroups.length;i++){
+    var grp=termGroups[i],hit=false;
+    for(var j=0;j<grp.length;j++){if(grp[j]&&hay.indexOf(grp[j])>=0){hit=true;break;}}
+    if(!hit&&VS_PY_COL){
+      var fn=loose?vsFuzzy2:vsFuzzy1;
+      for(var k=0;k<grp.length;k++){
+        if(!grp[k]||!/[\u4e00-\u9fff]/.test(grp[k]))continue;
+        var qPh=vsToPhonetic(grp[k],fn);
+        if(qPh.length<=2)continue;
+        if(phHay===null)phHay=vsToPhonetic(hay,fn);
+        if(phHay.indexOf(qPh)>=0){hit=true;break;}
+      }
+    }
+    if(!hit)return false;
+  }
   return true;
 }
 function vsCnMonth(s){
@@ -10913,44 +10954,53 @@ function vsDateMatch(ymd,df){
   if(df.mode==="range")return ymd>=df.from&&ymd<=df.to;
   return true;
 }
-function vsHighlight(text,terms){
-  var safe=esc(text||"");
+function vsHighlight(text,terms,loose){
+  var raw=String(text||""),safe=esc(raw);
   if(!terms||!terms.length)return safe;
   var tokens=[];
   terms.forEach(function(t){vsTermVariants(t).forEach(function(v){if(v&&tokens.indexOf(v)<0)tokens.push(v);});});
   tokens.sort(function(a,b){return b.length-a.length;});
   tokens.forEach(function(t){var re=new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");safe=safe.replace(re,function(m){return "<mark>"+m+"</mark>";});});
+  if(safe.indexOf("<mark>")<0&&VS_PY_COL){
+    var fn=loose?vsFuzzy2:vsFuzzy1,cjkRanges=[];
+    terms.forEach(function(t){
+      var m=String(t||"").replace(/[^\u4e00-\u9fff]/g,"");if(!m)return;
+      var qPh=vsToPhonetic(m,fn),mlen=m.length;
+      for(var i=0;i<=raw.length-mlen;i++){var sub=raw.slice(i,i+mlen);if(/[\u4e00-\u9fff]/.test(sub)&&vsToPhonetic(sub,fn)===qPh){cjkRanges.push([i,i+mlen]);break;}}
+    });
+    if(cjkRanges.length){cjkRanges.sort(function(a,b){return a[0]-b[0];});var out="",pos=0;cjkRanges.forEach(function(rg){if(rg[0]<pos)return;out+=esc(raw.slice(pos,rg[0]))+"<mark>"+esc(raw.slice(rg[0],rg[1]))+"</mark>";pos=rg[1];});safe=out+esc(raw.slice(pos));}
+  }
   return safe;
 }
 function runVoiceSearch(raw){
   var parsed=parseVoiceSearchQuery(raw);
   var hasCond=!!(parsed.terms.length||parsed.dateFilter);
-  var notesRes=[];
-  if(!hasCond)return{parsed:parsed,hasCond:false,notes:[]};
+  if(!hasCond)return{parsed:parsed,hasCond:false,loose:false,notes:[]};
   var termGroups=parsed.terms.map(vsTermVariants);
-  var dateSet={};
-  (state.favs||[]).forEach(function(f){if(f&&f.date)dateSet[f.date]=1;});
-  Object.keys((state.sched&&state.sched.dayNotes)||{}).forEach(function(d){dateSet[d]=1;});
-  Object.keys(dateSet).sort().reverse().forEach(function(d){
-    var title=favNoteOf(d),body=dayNoteOf(d);
-    var combined=[title,body].filter(Boolean).join("\n");
-    if(!combined||!vsDateMatch(d,parsed.dateFilter))return;
-    if(termGroups.length&&!vsMatchesTerms(vsNorm(combined+" "+d+" "+prettyDate(d)),termGroups))return;
-    notesRes.push({kind:"day",date:d,text:combined});
-  });
-  (state.notes||[]).forEach(function(n){
-    if(!n||!n.text)return;
-    var nd=(typeof noteOwnDate==="function"?noteOwnDate(n.text,n.created):"")||(typeof parseCreatedYmd==="function"?parseCreatedYmd(n.created):"")||"";
-    if(parsed.dateFilter){
-      var okD=vsDateMatch(nd,parsed.dateFilter)||(typeof parseCreatedYmd==="function"&&vsDateMatch(parseCreatedYmd(n.created),parsed.dateFilter));
-      if(!okD){
-        var mdTxt=(parsed.dateFilter.mode==="md")?(Number(parsed.dateFilter.val.slice(0,2))+"月"+Number(parsed.dateFilter.val.slice(3))+"日"):"";
-        if(!(mdTxt&&n.text.indexOf(mdTxt)>=0))return;
+  function collect(loose){
+    var notesRes=[],dateSet={};
+    (state.favs||[]).forEach(function(f){if(f&&f.date)dateSet[f.date]=1;});
+    Object.keys((state.sched&&state.sched.dayNotes)||{}).forEach(function(d){dateSet[d]=1;});
+    Object.keys(dateSet).sort().reverse().forEach(function(d){
+      var title=favNoteOf(d),body=dayNoteOf(d),combined=[title,body].filter(Boolean).join("\n");
+      if(!combined||!vsDateMatch(d,parsed.dateFilter))return;
+      if(termGroups.length&&!vsMatchesTerms(vsNorm(combined+" "+d+" "+prettyDate(d)),termGroups,loose))return;
+      notesRes.push({kind:"day",date:d,text:combined});
+    });
+    (state.notes||[]).forEach(function(n){
+      if(!n||!n.text)return;
+      var nd=(typeof noteOwnDate==="function"?noteOwnDate(n.text,n.created):"")||(typeof parseCreatedYmd==="function"?parseCreatedYmd(n.created):"")||"";
+      if(parsed.dateFilter){
+        var okD=vsDateMatch(nd,parsed.dateFilter)||(typeof parseCreatedYmd==="function"&&vsDateMatch(parseCreatedYmd(n.created),parsed.dateFilter));
+        if(!okD){var mdTxt=(parsed.dateFilter.mode==="md")?(Number(parsed.dateFilter.val.slice(0,2))+"月"+Number(parsed.dateFilter.val.slice(3))+"日"):"";if(!(mdTxt&&n.text.indexOf(mdTxt)>=0))return;}
       }
-    }
-    if(termGroups.length&&!vsMatchesTerms(vsNorm(n.text+" "+(n.created||"")+" "+nd),termGroups))return;
-    notesRes.push({kind:"note",id:n.id,date:nd||n.created||"",text:n.text});
-  });
+      if(termGroups.length&&!vsMatchesTerms(vsNorm(n.text+" "+(n.created||"")+" "+nd),termGroups,loose))return;
+      notesRes.push({kind:"note",id:n.id,date:nd||n.created||"",text:n.text});
+    });
+    return notesRes;
+  }
+  var looseUsed=false,notesRes=collect(false);
+  if(!notesRes.length&&termGroups.length&&VS_PY_COL){looseUsed=true;notesRes=collect(true);}
   notesRes.sort(function(a,b){return (a.date||"")>(b.date||"")?-1:(a.date||"")<(b.date||"")?1:0;});
   var recurShown=0;
   notesRes=notesRes.filter(function(it){
@@ -10960,7 +11010,7 @@ function runVoiceSearch(raw){
     if(recurShown>=2)return false;
     recurShown++;return true;
   });
-  return{parsed:parsed,hasCond:true,notes:notesRes};
+  return{parsed:parsed,hasCond:true,loose:looseUsed,notes:notesRes};
 }
 function voiceSearchResultsHtml(vs){
   var res=runVoiceSearch(vs.q);
@@ -10969,7 +11019,7 @@ function voiceSearchResultsHtml(vs){
   var html='<div class="vs-sec-h"><span>記事 '+res.notes.length+' 筆</span></div><div class="vs-list">'+res.notes.slice(0,50).map(function(n){
     var isDay=n.kind==="day";
     return '<div class="vs-item"><div class="vs-item-top"><span class="vs-item-meta">'+(isDay?'📅 '+prettyDate(n.date):'📝 記事'+(n.date?'・'+esc(n.date):''))+'</span></div>'+
-      '<div class="vs-item-txt">'+vsHighlight(n.text,res.parsed.terms).replace(/\n/g,"<br>")+'</div>'+
+      '<div class="vs-item-txt">'+vsHighlight(n.text,res.parsed.terms,res.loose).replace(/\n/g,"<br>")+'</div>'+
       '<div class="vs-item-btns">'+(isDay?'<button type="button" data-action="vs-open-note" data-date="'+esc(n.date)+'">👁 查看／編輯</button><button type="button" data-action="vs-jump-date" data-date="'+esc(n.date)+'">📅 跳到這天</button>':'<button type="button" data-action="vs-open-note" data-value="'+esc(n.id)+'">👁 查看／編輯</button>')+'</div></div>';
   }).join("")+(res.notes.length>50?'<p class="small dim" style="margin:4px 0 0">僅顯示最新 50 筆，共 '+res.notes.length+' 筆。</p>':'')+'</div>';
   return html;
