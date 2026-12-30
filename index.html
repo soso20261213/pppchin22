@@ -297,10 +297,14 @@ textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);b
 @keyframes vpulse{0%,100%{opacity:1}50%{opacity:.72}}
 @media (prefers-color-scheme:dark){.voicebtn{border-color:#66bb6a!important;background:#2e7d32!important;color:#fff!important}}
 .voicebar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 -4px}
-.voicecapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #1b5e36;background:linear-gradient(135deg,#2c7a4b,#1e5f38);color:#fff;border-radius:999px;padding:12px 22px;font-size:19px;font-weight:800;letter-spacing:.04em;min-height:50px;box-shadow:0 3px 10px rgba(44,122,75,.3);cursor:pointer}
-.voicecapsule:active{transform:scale(.97)}
-.voicecapsule.search-cap{border-color:#1a4f8a;background:linear-gradient(135deg,#2563eb,#1d4ed8);box-shadow:0 3px 10px rgba(29,78,216,.3)}
-.voicecapsule.manual-cap{border-color:#334155;background:linear-gradient(135deg,#475569,#334155);box-shadow:0 3px 10px rgba(51,65,85,.28)}
+.voicecapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #b7dfc8;background:#eaf6ef;color:#1d5c3a;border-radius:12px;padding:11px 18px;font-size:18px;font-weight:700;letter-spacing:.03em;min-height:48px;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
+.voicecapsule:hover{background:#dcf0e4;border-color:#93cfa9;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.voicecapsule:active{transform:scale(.98)}
+.voicecapsule.search-cap{border-color:#bfd6f8;background:#edf4ff;color:#1e4d8c}
+.voicecapsule.search-cap:hover{background:#ddeaff;border-color:#99bff3}
+.voicecapsule.manual-cap{border-color:#d2d8e2;background:#f2f4f7;color:#374151}
+.voicecapsule.manual-cap:hover{background:#e5e9f0;border-color:#b8c1cf}
+@media (prefers-color-scheme:dark){.voicecapsule{background:#182b21;border-color:#2d543e;color:#9ee0b8}.voicecapsule:hover{background:#213a2d}.voicecapsule.search-cap{background:#152236;border-color:#2a456b;color:#93c5fd}.voicecapsule.search-cap:hover{background:#1c2e47}.voicecapsule.manual-cap{background:#23272f;border-color:#3d4452;color:#d1d5db}.voicecapsule.manual-cap:hover{background:#2d323c}}
 .vs-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .vs-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--dim)}
 .vs-sec-h{margin:12px 0 6px;font-size:16px;font-weight:800;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -826,7 +830,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
  .wx-side .wx-flight-card h3{font-size:15px;white-space:nowrap}
 }
 </style>
-<meta name="app-version" content="v62">
+<meta name="app-version" content="v63">
 </head>
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
@@ -918,7 +922,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v140</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v141</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
