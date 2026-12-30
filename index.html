@@ -299,6 +299,7 @@ textarea{width:100%;box-sizing:border-box;border:2px solid var(--input-border);b
 .voicecapsule{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #1b5e36;background:linear-gradient(135deg,#2c7a4b,#1e5f38);color:#fff;border-radius:999px;padding:12px 22px;font-size:19px;font-weight:800;letter-spacing:.04em;min-height:50px;box-shadow:0 3px 10px rgba(44,122,75,.3);cursor:pointer}
 .voicecapsule:active{transform:scale(.97)}
 .voicecapsule.search-cap{border-color:#1a4f8a;background:linear-gradient(135deg,#2563eb,#1d4ed8);box-shadow:0 3px 10px rgba(29,78,216,.3)}
+.voicecapsule.manual-cap{border-color:#334155;background:linear-gradient(135deg,#475569,#334155);box-shadow:0 3px 10px rgba(51,65,85,.28)}
 .vs-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .vs-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--border);color:var(--dim)}
 .vs-sec-h{margin:12px 0 6px;font-size:16px;font-weight:800;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -916,7 +917,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v129</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v130</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10833,7 +10834,7 @@ function noteDetailSheetHtml(){
     '<button type="button" class="ghost" data-action="note-detail-close">關閉</button></div></div></div>';
 }
 function voiceQuickBarHtml(){
-  return '<div class="voicebar"><button type="button" class="voicecapsule" data-action="voice-quick-open">🎤 語音記事</button><button type="button" class="voicecapsule search-cap" data-action="voice-search-open">🔎 語音查詢</button></div>';
+  return '<div class="voicebar"><button type="button" class="voicecapsule" data-action="voice-quick-open">🎤 語音記事</button><button type="button" class="voicecapsule search-cap" data-action="voice-search-open">🔎 語音查詢</button><button type="button" class="voicecapsule manual-cap" data-action="manual-search-open">⌨️ 手動查詢</button></div>';
 }
 function vsNorm(s){return String(s||"").replace(/臺/g,"台").toLowerCase();}
 function vsCnNumToDigits(s){
@@ -10988,14 +10989,21 @@ function setVoiceSearchDoneStatus(q){
 function voiceSearchSheetHtml(){
   if(!state.voiceSearch)return "";
   var vs=state.voiceSearch;
-  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音查詢" data-backdrop="voice-search-close"><div class="favsheet" id="voiceSearchSheet">'+
-    '<h2>🔎 語音查詢</h2>'+
-    '<input type="hidden" id="voiceSearchInput" maxlength="200" placeholder="打字查詢…" value="'+esc(vs.q||"")+'" autocomplete="off">'+
-    '<div class="notebtns" style="margin-top:6px">'+
-    '<button type="button" id="voiceSearchMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceSearchInput" data-label="🎤 語音查詢">🎤 語音查詢</button>'+
-    '<button type="button" class="ghost" data-action="vs-close">關閉</button>'+
-    '</div>'+
-    voiceStatusHtml("voiceSearchInput")+
+  var isManual=(vs.mode==="manual");
+  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="'+(isManual?"手動查詢":"語音查詢")+'" data-backdrop="voice-search-close"><div class="favsheet" id="voiceSearchSheet">'+
+    '<h2>'+(isManual?"⌨️ 手動查詢":"🔎 語音查詢")+'</h2>'+
+    (isManual?
+      '<input type="search" id="voiceSearchInput" maxlength="200" placeholder="輸入關鍵字查詢…" value="'+esc(vs.q||"")+'" autocomplete="off">'+
+      '<div class="notebtns" style="margin-top:6px">'+
+      '<button type="button" class="ghost" data-action="vs-clear">清除</button>'+
+      '<button type="button" class="ghost" data-action="vs-close">關閉</button>'+
+      '</div>':
+      '<input type="hidden" id="voiceSearchInput" maxlength="200" placeholder="打字查詢…" value="'+esc(vs.q||"")+'" autocomplete="off">'+
+      '<div class="notebtns" style="margin-top:6px">'+
+      '<button type="button" id="voiceSearchMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceSearchInput" data-label="🎤 語音查詢">🎤 語音查詢</button>'+
+      '<button type="button" class="ghost" data-action="vs-close">關閉</button>'+
+      '</div>'+
+      voiceStatusHtml("voiceSearchInput"))+
     '<div id="voiceSearchResults">'+voiceSearchResultsHtml(vs)+'</div>'+
     '</div></div>';
 }
@@ -14812,9 +14820,15 @@ document.addEventListener("click",function(e){
   if(a==="photo-view"){state.viewPhotoId=val||"";render();return;}
   if(a==="photo-view-close"){state.viewPhotoId="";render();return;}
   if(a==="voice-search-open"){
-    state.voiceSearch={q:""};state.notice="";render();
+    state.voiceSearch={q:"",mode:"voice"};state.notice="";render();
     var vsBtn=document.getElementById("voiceSearchMicBtn");
     if(vsBtn)toggleVoiceInput("voiceSearchInput",vsBtn);
+    return;
+  }
+  if(a==="manual-search-open"){
+    state.voiceSearch={q:"",mode:"manual"};state.notice="";render();
+    var vsInp=document.getElementById("voiceSearchInput");
+    if(vsInp){try{vsInp.focus();}catch(err){}}
     return;
   }
   if(a==="vs-close"){state.voiceSearch=null;render();return;}
