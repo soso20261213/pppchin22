@@ -916,7 +916,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v126</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v127</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -10940,15 +10940,11 @@ function runVoiceSearch(raw){
 }
 function voiceSearchResultsHtml(vs){
   var res=runVoiceSearch(vs.q);
-  var tags=[];
-  if(res.parsed.dateFilter)tags.push('<span class="vs-tag">📅 '+esc(res.parsed.dateFilter.label)+'</span>');
-  res.parsed.terms.forEach(function(t){tags.push('<span class="vs-tag">🔎 '+esc(t)+'</span>');});
-  if(!res.hasCond)return '<p class="dim" style="margin:12px 0 4px;font-size:15px">按「🎤 語音查詢」說出關鍵字或日期，例如：「<b>媽媽生日</b>」、「<b>這個月</b>」、「<b>找一下牙醫</b>」。</p>';
-  var html=(tags.length?'<div class="vs-tags">'+tags.join("")+'</div>':"");
-  if(!res.notes.length)return html+'<p class="dim" style="margin:12px 0 4px;font-size:16px">找不到符合「<b>'+esc(vs.q)+'</b>」的記事，試著換個簡短關鍵字看看。</p>';
-  html+='<div class="vs-sec-h"><span>📝 記事結果（'+res.notes.length+' 筆）</span></div><div class="vs-list">'+res.notes.slice(0,50).map(function(n){
+  if(!res.hasCond)return "";
+  if(!res.notes.length)return '<p class="dim" style="margin:10px 0 4px;font-size:16px">找不到符合「<b>'+esc(vs.q)+'</b>」的記事。</p>';
+  var html='<div class="vs-sec-h"><span>記事 '+res.notes.length+' 筆</span></div><div class="vs-list">'+res.notes.slice(0,50).map(function(n){
     var isDay=n.kind==="day";
-    return '<div class="vs-item"><div class="vs-item-top"><span class="vs-item-meta">'+(isDay?'📅 '+prettyDate(n.date):'📝 記事欄'+(n.date?'・'+esc(n.date):''))+'</span></div>'+
+    return '<div class="vs-item"><div class="vs-item-top"><span class="vs-item-meta">'+(isDay?'📅 '+prettyDate(n.date):'📝 記事'+(n.date?'・'+esc(n.date):''))+'</span></div>'+
       '<div class="vs-item-txt">'+vsHighlight(n.text,res.parsed.terms).replace(/\n/g,"<br>")+'</div>'+
       '<div class="vs-item-btns">'+(isDay?'<button type="button" data-action="vs-open-note" data-date="'+esc(n.date)+'">👁 查看／編輯</button><button type="button" data-action="vs-jump-date" data-date="'+esc(n.date)+'">📅 跳到這天</button>':'<button type="button" data-action="vs-open-note" data-value="'+esc(n.id)+'">👁 查看／編輯</button>')+'</div></div>';
   }).join("")+(res.notes.length>50?'<p class="small dim" style="margin:4px 0 0">僅顯示最新 50 筆，共 '+res.notes.length+' 筆。</p>':'')+'</div>';
@@ -10962,21 +10958,15 @@ function updateVoiceSearchResultsDom(){
 function setVoiceSearchDoneStatus(q){
   if(!state.voiceSearch)return;
   var res=runVoiceSearch(q);
-  if(res.notes.length)setVoiceStatus("voiceSearchInput","✅ 查詢完成：找到 "+res.notes.length+" 筆記事。",false);
-  else setVoiceStatus("voiceSearchInput","找不到符合「"+String(q||"").trim()+"」的記事，可換個關鍵字再試試。",true);
+  if(res.notes.length)setVoiceStatus("voiceSearchInput","記事 "+res.notes.length+" 筆",false);
+  else setVoiceStatus("voiceSearchInput","找不到符合「"+String(q||"").trim()+"」的記事。",true);
 }
 function voiceSearchSheetHtml(){
   if(!state.voiceSearch)return "";
   var vs=state.voiceSearch;
-  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音查詢記事" data-backdrop="voice-search-close"><div class="favsheet" id="voiceSearchSheet">'+
-    '<h2>🔎 語音查詢記事</h2>'+
-    '<p class="dim" style="margin:0 0 8px;font-size:15px">用講的就能找出你的記事與行程，例如：「這個月」、「明天」、「找一下生日」。</p>'+
-    '<div class="vq-chips" style="margin:0 0 8px">'+
-    '<button type="button" data-action="vs-tpl" data-tpl="這個月">🗓 這個月</button>'+
-    '<button type="button" data-action="vs-tpl" data-tpl="今天">☀️ 今天</button>'+
-    '<button type="button" data-action="vs-tpl" data-tpl="生日">🎂 生日</button>'+
-    '</div>'+
-    '<input type="search" id="voiceSearchInput" maxlength="200" placeholder="按下方「🎤 語音查詢」說話，或直接打字搜尋…" value="'+esc(vs.q||"")+'" autocomplete="off">'+
+  return '<div class="favsheet-bg" role="dialog" aria-modal="true" aria-label="語音查詢" data-backdrop="voice-search-close"><div class="favsheet" id="voiceSearchSheet">'+
+    '<h2>🔎 語音查詢</h2>'+
+    '<input type="search" id="voiceSearchInput" maxlength="200" placeholder="語音或打字查詢…" value="'+esc(vs.q||"")+'" autocomplete="off">'+
     '<div class="notebtns" style="margin-top:6px">'+
     '<button type="button" id="voiceSearchMicBtn" class="voicebtn" data-action="voice-input" data-target="voiceSearchInput" data-label="🎤 語音查詢">🎤 語音查詢</button>'+
     '<button type="button" class="ghost" data-action="vs-clear">清除</button>'+

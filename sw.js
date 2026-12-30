@@ -1,6 +1,6 @@
-// 同網域的 App 共用快取空間：只清自己前綴的舊快取，不動其他 App（v126，無日期記事一律存今天、移除待辦）
+// 同網域的 App 共用快取空間：只清自己前綴的舊快取，不動其他 App（v127，語音查詢畫面極簡化）
 const PREFIX="xiaozhu-dessert-";
-const CACHE="xiaozhu-dessert-v126";
+const CACHE="xiaozhu-dessert-v127";
 const ASSETS=["./","./index.html","./manifest.webmanifest?v=new8","./icons/icon-192-v8.png","./icons/icon-512-v8.png","./icons/apple-touch-icon-v8.png","./dogs-header.png?v=2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(ASSETS.map(a=>c.add(a)))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
