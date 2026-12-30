@@ -266,7 +266,8 @@ label.inline{display:inline-flex;align-items:center;gap:6px}
 .favstar{color:var(--gold);font-weight:700}
 .favtitle{color:var(--accent);font-weight:700}
 .favdate{color:var(--sch-winter);font-weight:700;white-space:nowrap}
-.festrow.favline{border-left:6px solid var(--gold);background:var(--yi-bg);border-radius:8px;padding:10px 8px;margin-top:6px;min-width:0;max-width:100%}
+.festrow.favline{border:1px solid #b7dfc8;border-left:6px solid #2e7d52;background:#eaf6ef;border-radius:8px;padding:10px 8px;margin-top:6px;min-width:0;max-width:100%}
+@media (prefers-color-scheme:dark){.festrow.favline{background:#182b21;border-color:#2d543e;border-left-color:#68b88a}}
 .festrow.favline .main{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
 .festrow.favline .favtitle{color:var(--text)}
 .festrow.favline .cd{color:var(--accent);font-weight:700;white-space:nowrap}
@@ -825,7 +826,7 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
  .wx-side .wx-flight-card h3{font-size:15px;white-space:nowrap}
 }
 </style>
-<meta name="app-version" content="v61">
+<meta name="app-version" content="v62">
 </head>
 <body>
 <div id="xian-gate" data-html2canvas-ignore="true">
@@ -917,7 +918,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v139</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v140</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -11507,7 +11508,7 @@ function notesFeedHtml(){
   }).join("")||'<p class="dim" style="margin:8px 0 0">一個月內沒有'+(mode==="notes"?"記事":"記事或節日")+'。</p>';
   rows+=more;
   return '<section class="card" aria-label="記事與節日"><h2 style="margin:0 0 4px">記事與節日</h2>'+seg+
-    noteToggle("toggle-home-fav-note",state.homeFavNoteOpen,"說明",'<p class="small dim" style="margin:8px 0 6px">照日期順序一列一列顯示：★ 金底是你的記事與重要日期，白底紅字是節日／國定假日／寒暑假；點任何一列就會跳到月曆那天看詳情與宜忌。</p>')+
+    noteToggle("toggle-home-fav-note",state.homeFavNoteOpen,"說明",'<p class="small dim" style="margin:8px 0 6px">照日期順序一列一列顯示：★ 淡綠底是你的記事與重要日期，白底紅字是節日／國定假日／寒暑假；點任何一列就會跳到月曆那天看詳情與宜忌。</p>')+
     rows+'</section>';
 }
 function notesTabHtml(){
