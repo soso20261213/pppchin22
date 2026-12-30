@@ -27,5 +27,28 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "🎤 語音記事",
+      "short_name": "語音記事",
+      "description": "直接開啟語音記事",
+      "url": "./?quick=voice",
+      "icons": [{ "src": "icons/icon-192-v8.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "🔎 語音查詢",
+      "short_name": "語音查詢",
+      "description": "直接開啟語音查詢記事",
+      "url": "./?quick=search",
+      "icons": [{ "src": "icons/icon-192-v8.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "⌨️ 手動查詢",
+      "short_name": "手動查詢",
+      "description": "直接開啟鍵盤查詢記事",
+      "url": "./?quick=manual",
+      "icons": [{ "src": "icons/icon-192-v8.png", "sizes": "192x192", "type": "image/png" }]
+    }
   ]
 }
