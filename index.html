@@ -922,7 +922,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v146</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v147</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -13567,7 +13567,32 @@ function wxObsNote(d){
   return '<p class="wx-loc-time" style="margin-top:4px">'+(o?"氣象署"+esc(o.name)+"測站（"+esc(o.town)+"，約 "+o.km+" 公里）"+o.t.slice(11,16)+" 實測"+(o.weather?"":"；天氣現象沒有觀測，用預報"):"附近測站的實測值暫時讀不到，這是預報模式的估計值")+'</p>';
 }
 var WX_CWA_PROXY="https://fancy-snow-68b5.a507508.workers.dev";
-var WX_CWA_TTL=18e5,WX_CWA_ERR_TTL=6e5,wxCwaFcCache={};
+var WX_CWA_LS="tw-cwa-fc-cache-v1",WX_CWA_TTL=36e5,WX_CWA_ERR_TTL=9e5;
+function wxCwaReadStore(){
+  try{
+    var raw=localStorage.getItem(WX_CWA_LS),obj=raw?JSON.parse(raw):null,now=Date.now(),out={};
+    if(obj&&typeof obj==="object"){
+      Object.keys(obj).forEach(function(k){
+        var c=obj[k];
+        if(c&&((c.hours&&now-c.at<WX_CWA_TTL)||(c.failAt&&now-c.failAt<WX_CWA_ERR_TTL)))out[k]=c;
+      });
+    }
+    return out;
+  }catch(_){return {};}
+}
+function wxCwaSaveStore(){
+  try{
+    var now=Date.now(),keys=Object.keys(wxCwaFcCache).filter(function(k){
+      var c=wxCwaFcCache[k];
+      return c&&((c.hours&&now-c.at<WX_CWA_TTL)||(c.failAt&&now-c.failAt<WX_CWA_ERR_TTL));
+    });
+    keys.sort(function(a,b){return Math.max(wxCwaFcCache[b].at||0,wxCwaFcCache[b].failAt||0)-Math.max(wxCwaFcCache[a].at||0,wxCwaFcCache[a].failAt||0);});
+    var slim={};keys.slice(0,16).forEach(function(k){slim[k]=wxCwaFcCache[k];});
+    wxCwaFcCache=slim;
+    localStorage.setItem(WX_CWA_LS,JSON.stringify(slim));
+  }catch(_){}
+}
+var wxCwaFcCache=wxCwaReadStore();
 var wxCwaFc={key:"",label:"",hours:null,at:0,failAt:0,busy:false,err:""};
 function wxCwaFcNeedLoad(tgt){
   if(!tgt||wxCwaFc.busy||document.hidden)return false;
@@ -13657,13 +13682,13 @@ function wxCwaFcLoad(tgt,force){
     }
     var ts=Date.now(),lbl=l.LocationName||tgt.town||tgt.county;
     var entry=hours.length?{label:lbl,hours:hours,at:ts,failAt:0,err:""}:{label:lbl,hours:null,at:0,failAt:ts,err:"無逐時預報資料"};
-    wxCwaFcCache[tgt.key]=entry;
+    wxCwaFcCache[tgt.key]=entry;wxCwaSaveStore();
     if(wxCwaFc.key!==tgt.key)return;
     wxCwaFc.label=entry.label;wxCwaFc.hours=entry.hours;wxCwaFc.at=entry.at;wxCwaFc.failAt=entry.failAt;wxCwaFc.busy=false;wxCwaFc.err=entry.err;
     if(state.tab==="weather")render();
   }).catch(function(e){
     var ts=Date.now(),msg=(e&&e.message)||"讀取失敗";
-    wxCwaFcCache[tgt.key]={label:"",hours:null,at:0,failAt:ts,err:msg};
+    wxCwaFcCache[tgt.key]={label:"",hours:null,at:0,failAt:ts,err:msg};wxCwaSaveStore();
     if(wxCwaFc.key===tgt.key){wxCwaFc.hours=null;wxCwaFc.at=0;wxCwaFc.failAt=ts;wxCwaFc.err=msg;}
     wxCwaFc.busy=false;
     if(state.tab==="weather")render();
@@ -14816,7 +14841,7 @@ document.addEventListener("click",function(e){
   else if(act==="ap-refresh"){delete wxState.aps[wxState.country];wxState.apCountry="";wxLoadAirports(true);render();}
   else if(act==="pick-ap"){var ap=(WX_AIRPORTS[wxState.country]||[])[parseInt(val,10)];if(ap){wxState.view="weather";wxState.loc=ap;wxState.selDate="";wxState.data=null;wxLoadWeather(true);render();scrollPageTop();}}
   else if(act==="radar-refresh"){wxState.bust=Date.now();render();}
-  else if(act==="refresh"){wxState.selDate="";wxState.bust=Date.now();wxCwaFcCache={};wxCwaFc.at=0;wxCwaFc.failAt=0;wxLoadWeather(true);}
+  else if(act==="refresh"){wxState.selDate="";wxState.bust=Date.now();wxCwaFcCache={};try{localStorage.removeItem(WX_CWA_LS);}catch(_){}wxCwaFc.at=0;wxCwaFc.failAt=0;wxLoadWeather(true);}
 });
 document.addEventListener("keydown",function(e){
   if(e.key!=="Enter"&&e.key!==" ")return;
