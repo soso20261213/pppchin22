@@ -780,7 +780,11 @@ footer .ver{display:block;margin-top:6px;font-size:12px}
 .wx-funcbar{display:flex;flex-direction:column;gap:5px;margin:0}
 .wx-funcbar .wx-viewbtn{margin:0;text-align:left;padding:10px 12px;white-space:nowrap}
 .wx-maincol .wx-topbar{margin-bottom:8px}
-.wx-maincol .wx-search{margin:0 0 10px}
+.wx-maincol .wx-search{margin:0 0 8px}
+.wx-loc-pills{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.wx-loc-pills::-webkit-scrollbar{display:none}
+.wx-loc-pills .wx-pill{flex:0 0 auto;white-space:nowrap}
+@media(max-width:480px){.wx-loc-pills .wx-pill{padding:6px 12px;font-size:15px;min-height:36px}}
 @media(max-width:899.98px){.wx-funcbar .wx-viewbtn{font-size:15px;min-height:44px}}
 .wx-ent-top{margin:0 0 10px}
 #wxWeatherAnchor,#wxRadarCard,#wxAirportCard,#wxFlightAnchor,#wxFlightResult{scroll-margin-top:130px}
@@ -922,7 +926,7 @@ function xianSha256(input){
 </script>
 
 <header>
-  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v147</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
+  <div class="header-top"><div class="ht-left"><button type="button" id="wxBurger" aria-label="開啟天氣選單" aria-expanded="false">☰</button><img class="ht-icon" src="icons/icon-192-v8.png" alt="丸記"><span class="ht-title">丸記</span><span class="ht-ver">v148</span><img class="ht-dogs" src="dogs-header.png?v=2" alt="三隻狗狗"></div><div class="ht-actions"><button type="button" class="ht-btn" data-action="export-ics" title="匯出或分享 Google 日曆 (.ics)">📅 日曆</button><button type="button" class="ht-btn ht-btn-primary" data-action="export-backup">📤 匯出</button><label class="ht-btn">📥 匯入<input type="file" id="topBackupFileInput" accept=".json,application/json" style="display:none"></label></div></div>
   <nav aria-label="主要功能" id="tabs"></nav>
 </header>
 <main id="app"></main>
@@ -14738,16 +14742,6 @@ function weatherTabHtml(){
   /* 預設全部打開；功能鈕只作跳轉定位，航班追蹤作業區在左側欄 */
   html+='<div class="wx-side-h">功能</div><div class="wx-funcbar" aria-label="功能">'+[["weather","🌤️ 天氣預報"],["flight","🛫 航班追蹤"],["airport","✈️ 機場天氣"]].map(function(v){var on=(v[0]==="flight"&&wxState.view==="flight")||(v[0]==="weather"&&wxState.view!=="flight");return '<button type="button" class="wx-viewbtn'+(on?" on":"")+'" data-wx="jump" data-wx-val="'+v[0]+'">'+v[1]+'</button>';}).join("")+'</div>';
   var wxFltParts=wxFlightCardHtml();html+='<div id="wxFlightAnchor" style="margin-top:10px">'+wxFltParts.left+'</div>';
-  html+='<div class="wx-side-h">地點</div>';
-  var presetList=WX_PRESETS[wxState.country]||[];
-  var locExpanded=wxState.country!=="TW"||(wxState.locOpen===null?presetList.slice(3).some(function(p){return p.id===loc.id;}):wxState.locOpen);
-  var shownPresets=locExpanded?presetList:presetList.slice(0,3);
-  html+='<div class="wx-pills">'+shownPresets.map(function(p){return '<button type="button" class="wx-pill'+(loc.id===p.id?" on":"")+'" data-wx="loc" data-wx-val="'+p.id+'">'+esc(p.name)+'</button>';}).join("");
-  if(wxState.country==="TW"&&presetList.length>3)html+='<button type="button" class="wx-pill" data-wx="loc-more" aria-expanded="'+(locExpanded?"true":"false")+'">'+(locExpanded?"其餘地區 ▴ 收合":"其餘地區 ▾")+'</button>';
-  html+='</div>';
-  if(wxState.favs.length){
-    html+='<div class="wx-side-h">★ 收藏</div><div class="wx-pills">'+wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("")+'</div>';
-  }
   html+='</aside><div class="wx-scrim" data-wxnav="close"></div><div class="wx-maincol">';
   if(wxState.view==="flight"){
     html+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px"><button type="button" class="wx-pill" data-wx="jump" data-wx-val="weather" style="padding:8px 14px;font-size:14px;font-weight:800">← 返回天氣</button><h2 style="margin:0;font-size:20px;color:#fef08a">🛫 航班追蹤</h2></div>';
@@ -14757,10 +14751,19 @@ function weatherTabHtml(){
   /* 國家列在內容最上方、颱風列上面；預報→雷達→10日預報→機場天氣全部預設打開 */
   html+='<div class="wx-topbar"><div class="wx-tabs" aria-label="國家">'+WX_COUNTRIES.map(function(c){return '<button type="button" class="wx-tab'+(wxState.country===c.id?" on":"")+'" data-wx="country" data-wx-val="'+c.id+'">'+c.name+'</button>';}).join("")+'</div><div class="wx-topbar-actions"><button type="button" class="wx-pill" data-wxshare="1" style="padding:6px 11px">📤 分享</button><button type="button" class="wx-pill" data-wx="refresh" aria-label="更新" style="padding:6px 11px">↻</button></div></div>';
   html+='<div class="wx-ent wx-ent-top" aria-label="颱風與地震">'+wxTyEntryHtml()+wxEqEntryHtml()+'</div>';
-  /* 地區搜尋在天氣預報第二層（颱風列下方、預報內容上方） */
+  /* 地區搜尋在天氣預報第二層（颱風列下方、預報內容上方），膠囊地區緊接在查詢欄下方、單行不換行 */
   html+='<div class="wx-search" id="wxWeatherAnchor"><input type="text" id="wxSearchInput" value="'+esc(wxState.query)+'" placeholder="🔍 搜尋台日韓鄉鎮市區（例：礁溪、京都、釜山）" autocomplete="off">';
   if(wxState.query.trim()){
     html+='<div class="wx-drop">'+(wxState.searching?'<button type="button" disabled>搜尋中…</button>':wxState.hits.length?wxState.hits.map(function(h,i){return '<button type="button" data-wx="pick-hit" data-wx-val="'+i+'"><span>'+esc(h.fullName)+'</span><span class="small dim">'+h.country+'</span></button>';}).join(""):'<button type="button" disabled>找不到相符地點</button>')+'</div>';
+  }
+  html+='</div>';
+  var presetList=WX_PRESETS[wxState.country]||[];
+  var locExpanded=wxState.country!=="TW"||(wxState.locOpen===null?presetList.slice(3).some(function(p){return p.id===loc.id;}):wxState.locOpen);
+  var shownPresets=locExpanded?presetList:presetList.slice(0,3);
+  html+='<div class="wx-pills wx-loc-pills" aria-label="地區">'+shownPresets.map(function(p){return '<button type="button" class="wx-pill'+(loc.id===p.id?" on":"")+'" data-wx="loc" data-wx-val="'+p.id+'">'+esc(p.name)+'</button>';}).join("");
+  if(wxState.country==="TW"&&presetList.length>3)html+='<button type="button" class="wx-pill" data-wx="loc-more" aria-expanded="'+(locExpanded?"true":"false")+'">'+(locExpanded?"其餘地區 ▴ 收合":"其餘地區 ▾")+'</button>';
+  if(wxState.favs.length){
+    html+=wxState.favs.map(function(p){return '<button type="button" class="wx-pill fav'+(loc.id===p.id?" on":"")+'" data-wx="fav-loc" data-wx-val="'+esc(p.id)+'">★ '+esc(p.name)+'</button>';}).join("");
   }
   html+='</div>';
   var isJpKr=(wxState.country==="JP"||wxState.country==="KR");
